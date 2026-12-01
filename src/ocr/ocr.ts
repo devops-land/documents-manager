@@ -1,5 +1,5 @@
-/* 📝 OCR dispatcher: PP-OCRv6 tiny (default) / medium in one worker, PaddleOCR-VL (desktop, WebGPU) in another.
-   If medium or PaddleOCR-VL fails, the real error is reported and the rest of the document is read with tiny.
+/* 📝 OCR dispatcher: PP-OCRv6 tiny (default) / medium in one worker.
+   If medium fails, the real error is reported and the rest of the document is read with tiny.
    If tiny fails, the page gets no text. No automatic rotation anywhere. */
 import yaml from "js-yaml";
 import { OCR_BY_KEY, DEFAULT_OCR, type OcrEngine, type OcrKey } from "../lib/catalog";
@@ -52,9 +52,9 @@ const fileUrl = (repo: string, rev: string, path: string) => `${hf()}/${repo}/re
 
 function onnxFiles(e: OcrEngine): ModelFile[] {
   return [
-    { url: fileUrl(e.det!.repo, e.det!.rev, "inference.onnx"), bytes: e.bytes * 0.3 },
-    { url: fileUrl(e.rec!.repo, e.rec!.rev, "inference.onnx"), bytes: e.bytes * 0.7 },
-    { url: fileUrl(e.rec!.repo, e.rec!.rev, "inference.yml"), bytes: 200_000 },
+    { url: fileUrl(e.det.repo, e.det.rev, "inference.onnx"), bytes: e.bytes * 0.3 },
+    { url: fileUrl(e.rec.repo, e.rec.rev, "inference.onnx"), bytes: e.bytes * 0.7 },
+    { url: fileUrl(e.rec.repo, e.rec.rev, "inference.yml"), bytes: 200_000 },
   ];
 }
 
@@ -90,48 +90,11 @@ async function loadPp(key: OcrKey) {
     const [det, rec, yml] = [await readModelFile(files[0]), await readModelFile(files[1]), await readModelFile(files[2])];
     const dict = parseDict(yml);
     const gpu = !isPhone() && (await probeGpu()).webgpu;
-    await pp.call({ type: "init", cfg: { name: e.name, det: e.db, dict, dictSize: e.rec!.dictSize, detBytes: det, recBytes: rec, gpu, wasmPaths: ortWasmBase } }, [det, rec]);
+    await pp.call({ type: "init", cfg: { name: e.name, det: e.db, dict, dictSize: e.rec.dictSize, detBytes: det, recBytes: rec, gpu, wasmPaths: ortWasmBase } }, [det, rec]);
     ppKey = key;
     hub.setLoaded("ocr", key, e.name, "ready");
   } catch (err) {
     pp.kill(); ppKey = null; hub.setUnloaded("ocr");
-    throw err;
-  }
-}
-
-/* ---------- PaddleOCR-VL */
-const vl = new WorkerClient(() => new Worker("/vendor/paddleocr-vl/vl-worker.mjs", { type: "module" }));
-let vlBase: string | null = null;
-
-async function vlFiles(e: OcrEngine): Promise<ModelFile[]> {
-  // Tree listing always uses Hugging Face's API (mirrors like R2 do not expose /api/models).
-  const r = await fetch(`https://huggingface.co/api/models/${e.vl!.repo}/tree/${e.vl!.rev}?recursive=true`);
-  if (!r.ok) throw new Error("PaddleOCR-VL file list: HTTP " + r.status);
-  const list = (await r.json()) as { type: string; path: string; size?: number }[];
-  return list
-    .filter((f) => f.type === "file" && !/^(\.gitattributes|README\.md)$/.test(f.path))
-    .map((f) => ({ url: fileUrl(e.vl!.repo, e.vl!.rev, f.path), bytes: f.size }));
-}
-
-async function loadVl() {
-  const e = OCR_BY_KEY["paddleocr-vl"];
-  if (isPhone()) throw new Error("PaddleOCR-VL is desktop-only");
-  const g = await probeGpu();
-  if (!g.webgpu || !g.f16) throw new Error("PaddleOCR-VL needs WebGPU with shader-f16 (" + (g.why || "no shader-f16") + ")");
-  if (!vlBase) {
-    // Files go into the model cache first; the service worker then serves the engine's own fetches from it.
-    await ensureFiles("ocr-vl", e.name, await vlFiles(e));
-    vlBase = `${hf()}/${e.vl!.repo}/resolve/${e.vl!.rev}`;
-  }
-  if (vl.alive && hub.get().loaded.some((x) => x.kind === "ocr" && x.key === "paddleocr-vl")) return;
-  await hub.makeRoom("ocr");
-  if (pp.alive) { pp.kill(); ppKey = null; }
-  hub.setLoaded("ocr", "paddleocr-vl", e.name, "loading");
-  try {
-    await vl.call({ type: "init", base: vlBase });
-    hub.setLoaded("ocr", "paddleocr-vl", e.name, "ready");
-  } catch (err) {
-    vl.kill(); hub.setUnloaded("ocr");
     throw err;
   }
 }
@@ -141,7 +104,6 @@ let idleT: ReturnType<typeof setTimeout> | undefined;
 async function unloadAll() {
   clearTimeout(idleT);
   if (pp.alive) { try { await pp.call({ type: "dispose" }); } catch { /* ignore */ } pp.kill(); }
-  if (vl.alive) { try { await vl.call({ type: "dispose" }); } catch { /* ignore */ } vl.kill(); }
   ppKey = null;
   hub.setUnloaded("ocr");
 }
@@ -154,15 +116,9 @@ export interface OcrPageResult {
 }
 
 /** Read one page image. Falls back to PP-OCRv6 tiny when the chosen engine fails. */
-export async function ocrPage(bitmap: ImageBitmap, engine: OcrKey, onStage?: (s: string) => void): Promise<OcrPageResult> {
+export async function ocrPage(bitmap: ImageBitmap, engine: OcrKey): Promise<OcrPageResult> {
   clearTimeout(idleT);
   const run = async (key: OcrKey, bmp: ImageBitmap): Promise<string> => {
-    if (key === "paddleocr-vl") {
-      await loadVl();
-      const r = await vl.call<{ text: string }>({ type: "recognize", bitmap: bmp, maxTokens: OCR_BY_KEY[key].vl!.maxTokens, task: "ocr" }, [bmp],
-        (p) => p?.kind === "inference" && onStage?.(String(p.stage || "")));
-      return r.text;
-    }
     await loadPp(key);
     const r = await pp.call<{ text: string }>({ type: "recognize", bitmap: bmp }, [bmp]);
     return r.text;
@@ -193,16 +149,13 @@ export const unloadOcr = unloadAll;
 
 /** For the 🧠 Models card: are this engine's files on the device? */
 export async function ocrCached(key: OcrKey): Promise<boolean> {
-  const e = OCR_BY_KEY[key];
-  const urls = e.kind === "onnx" ? onnxFiles(e).map((f) => f.url) : [fileUrl(e.vl!.repo, e.vl!.rev, "m6e9-tokenizer.json")];
-  for (const u of urls) if (!(await isCached(u))) return false;
+  for (const f of onnxFiles(OCR_BY_KEY[key])) if (!(await isCached(f.url))) return false;
   return true;
 }
 
 export async function prefetchOcr(key: OcrKey) {
   const e = OCR_BY_KEY[key];
-  if (e.kind === "onnx") await ensureFiles("ocr-" + key, e.name, onnxFiles(e));
-  else if (!isPhone()) await ensureFiles("ocr-vl", e.name, await vlFiles(e));
+  await ensureFiles("ocr-" + key, e.name, onnxFiles(e));
   // tiny is always the fallback
   if (key !== DEFAULT_OCR) await ensureFiles("ocr-" + DEFAULT_OCR, OCR_BY_KEY[DEFAULT_OCR].name, onnxFiles(OCR_BY_KEY[DEFAULT_OCR]));
 }

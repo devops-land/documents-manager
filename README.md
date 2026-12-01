@@ -107,7 +107,7 @@ When you add a document, models download once (then stay cached) and run **local
 
 | Step | What it does | Model |
 | --- | --- | --- |
-| **Read the page** | Photo/PDF → text | PP-OCRv6 (tiny by default; medium or PaddleOCR-VL on desktop) |
+| **Read the page** | Photo/PDF → text | PP-OCRv6 (tiny by default; medium optional) |
 | **Fill the filing card** | Suggests title, sender, date, labels | Small Qwen models via WebLLM |
 | **Search by meaning** | Finds docs by idea, not exact words | IBM Granite Embedding 311M Multilingual R2 |
 
@@ -119,9 +119,8 @@ Only **one** engine is in memory at a time (so phones stay stable). While models
 
 | Model | Size | Notes |
 | --- | --- | --- |
-| PP-OCRv6 tiny | ~12 MB | Default; ships with the app; good on phones |
+| PP-OCRv6 tiny | ~12 MB | Default; good on phones |
 | PP-OCRv6 medium | ~107 MB | Same family, more accurate |
-| PaddleOCR-VL 1.6 | ~1.9 GB | Desktop + WebGPU; 100+ languages (incl. Arabic) |
 
 **Metadata (title / from / date / labels)**
 
@@ -144,7 +143,6 @@ Weights are **not** in git. They download on first use and cache on the device.
 | Model | Job | License |
 | --- | --- | --- |
 | PP-OCRv6 tiny / medium | OCR | Apache-2.0 |
-| PaddleOCR-VL 1.6 | OCR (desktop) | Apache-2.0 |
 | Qwen2.5 / Qwen3.5 (above) | Metadata | Apache-2.0 |
 | Granite Embedding 311M R2 | Meaning search | Apache-2.0 |
 
@@ -175,7 +173,7 @@ More detail: [docs/architecture.md](docs/architecture.md) · [ADR 0001](docs/adr
 - Closing the tab while a document is still being read loses that upload
 - Trash can be restored here; “delete forever” is left to whatever manages the bucket
 - Large documents use a single PUT (no multipart upload)
-- PP-OCRv6 has no Arabic; use PaddleOCR-VL on desktop for that
+- PP-OCRv6 has no Arabic or Japanese
 - After changing embedding models, rebuild the search index in Settings → Search
 
 ## Contributing & license
