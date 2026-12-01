@@ -19,7 +19,7 @@ export function ModelsCard() {
 
   const ocr = OCR_BY_KEY[ocrEngineKey()];
   const rows: Row[] = [
-    { use: "📝 OCR", kind: "ocr", key: ocr.key, name: ocr.emoji + " " + ocr.name, size: ocr.approx, runs: ocr.kind === "vl" ? (gpu?.f16 ? "✅" : "❌ needs WebGPU + shader-f16") : "✅" },
+    { use: "📝 OCR", kind: "ocr", key: ocr.key, name: ocr.emoji + " " + ocr.name, size: ocr.approx, runs: "✅" },
     ...(["title", "from", "date", "labels"] as const).map((f) => {
       const m = LLM_BY_KEY[s.metaModels[f]];
       const runs = !gpu ? "…"
