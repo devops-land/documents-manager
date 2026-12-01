@@ -2,7 +2,7 @@
    - App files (same origin): network first, cached copy when offline.
    - Model files already in the "dm-models" cache: served from the cache (no second download).
    - Everything else (S3 requests, first model downloads from the R2/HF host): straight to the network. */
-const SHELL = "dm-shell-v3";
+const SHELL = "dm-shell-v4";
 const MODELS = "dm-models";
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -26,11 +26,11 @@ self.addEventListener("fetch", (e) => {
       try {
         const res = await fetch(req);
         const ct = res.headers.get("content-type") || "";
+        // Cache assets only — never HTML (always network for navigations / index).
         if (res.ok && !/html/i.test(ct)) cache.put(req, res.clone());
-        else if (res.ok && req.mode === "navigate") cache.put(req, res.clone());
         return res;
       } catch (err) {
-        const hit = (await cache.match(req)) || (req.mode === "navigate" ? await cache.match("/") : undefined);
+        const hit = await cache.match(req);
         if (hit) return hit;
         throw err;
       }
