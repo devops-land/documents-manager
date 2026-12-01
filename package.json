@@ -1,0 +1,49 @@
+{
+  "name": "documents-manager",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local-first document manager PWA: on-device OCR and AI metadata, synced through your own S3-compatible bucket.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "models:fetch": "node scripts/fetch-bundled-models.mjs",
+    "prebuild": "node scripts/fetch-bundled-models.mjs",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "vitest run",
+    "test:unit:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "docs:capture": "node scripts/capture-demo.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.8.1",
+    "@mlc-ai/web-llm": "0.2.89",
+    "aws4fetch": "^1.0.20",
+    "js-yaml": "^4.1.0",
+    "onnxruntime-web": "1.24.3",
+    "pdfjs-dist": "^5.7.284",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/js-yaml": "^4.0.9",
+    "@types/pngjs": "^6.0.5",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "@vitest/ui": "^3.2.7",
+    "gifenc": "^1.0.3",
+    "pngjs": "^7.0.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^3.2.7"
+  }
+}

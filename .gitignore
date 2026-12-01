@@ -1,0 +1,21 @@
+node_modules/
+dist/
+*.local
+.env
+.env.*
+.DS_Store
+*.log
+
+# Bundled model weights/configs (fetch with npm run models:fetch)
+public/models/**
+!public/models/README.md
+
+# Test / tooling output
+coverage/
+test-results/
+playwright-report/
+playwright/.cache/
+blob-report/
+
+# Transient frames from npm run docs:capture (final PNGs + demo.gif are kept)
+docs/images/_frame-*.png

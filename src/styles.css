@@ -1,0 +1,25 @@
+/* Additions on top of live.css (the original app's stylesheet, used unchanged) for parts it does not have:
+   the sync / keys form rows in ⚙️ Settings, the crop editor and the unlock screen. */
+#root { height: 100%; }
+.dm-row { display: flex; align-items: center; gap: 8px; margin: 8px 14px; flex-wrap: wrap; }
+.dm-row > label { min-width: 120px; color: var(--muted); font-size: 14px; }
+.dm-row > input, .dm-row > select, .dm-row > textarea { flex: 1; min-width: 0; height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; background: var(--field); font: inherit; }
+.dm-row > textarea { height: auto; padding: 8px 10px; }
+.s-sec > .s-hint, .s-sec > details, .s-sec > .chips, .s-sec > .mtable { margin-left: 14px; margin-right: 14px; }
+.s-sec .chips .chip.on { background: var(--accent); color: #fff; }
+.pill { background: #e7f7ec; color: #1a7f37; border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.mtable { width: calc(100% - 28px); border-collapse: collapse; font-size: 14px; }
+.mtable td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+.state-ready { color: #1a7f37; }
+.state-loading { color: var(--warn-ink); }
+.dm-full { position: fixed; inset: 0; z-index: 80; background: var(--bg); overflow: auto; padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 20px); }
+.crop { position: relative; touch-action: none; user-select: none; margin: 0 auto; }
+.crop img { display: block; width: 100%; height: auto; }
+.crop svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.handle { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(10,102,216,.25); border: 2px solid var(--accent); }
+.att .ph { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 22px; }
+.pthumb .ph { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 26px; }
+
+/* live per-document step in the processing row: one line, never wider than the row */
+.proc-row .badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
