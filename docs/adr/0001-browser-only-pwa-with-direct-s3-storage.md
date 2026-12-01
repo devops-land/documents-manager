@@ -28,8 +28,9 @@ or keys.
   deleted on start.
 - The S3 keys are encrypted with a user password: PBKDF2-SHA-256 (600,000 rounds) → AES-256-GCM, stored in
   IndexedDB. The app shows an unlock screen on every open and forgets the plain keys after 15 minutes idle.
-- OCR (PP-OCRv6 via onnxruntime-web, optional PaddleOCR-VL via WebGPU), metadata (WebLLM) and search embeddings
-  (transformers.js) all run on the device. Models download from their official sources on first use and are cached.
+- OCR (PP-OCRv6 via onnxruntime-web, optional PaddleOCR-VL via WebGPU), metadata (WebLLM / Qwen) and meaning-search
+  embeddings (**IBM Granite Embedding 311M Multilingual R2** via transformers.js, Apache-2.0) all run on the device.
+  Models download from their official sources (or a same-origin `/models/` mirror) on first use and are cached.
 - Memory rules for phones: one model in memory at a time, downloads one file at a time streamed into the cache,
   document processing pauses while models download, idle models unload (30 s on phones, 3 min on desktops).
 - Privacy rule: ID numbers, MRZ, dates/places of birth, IBAN/BIC, card and terminal numbers appear only in the

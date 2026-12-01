@@ -16,7 +16,7 @@ const KEY = "index/search-embeddings.bin";
 const LEGACY_KEY = "index/vectors.bin";
 /** Model ids and match rules, as in the original app. */
 export const VEC_MODELS: Record<string, { id: string; dim: number; floor: number; span: number; zmin: number }> = {
-  "gemma-300m": { id: "embeddinggemma-300m-q4", dim: 768, floor: 0.45, span: 0.08, zmin: 1.2 },
+  "granite-311m": { id: "granite-embedding-311m-multilingual-r2-q8", dim: 768, floor: 0.4, span: 0.08, zmin: 1.2 },
 };
 const SEM_TOP = 20;
 

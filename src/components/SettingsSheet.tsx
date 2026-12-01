@@ -110,9 +110,9 @@ function MetaCard() {
 function SearchCard() {
   const m = SEARCH_MODELS[0];
   return (
-    <Card title="🔍 Search" help={<p>Search finds documents by meaning (🧠 embeddings). The only model is EmbeddingGemma 300M. The index is <code>index/search-embeddings.bin</code> in the bucket, shared with other devices; documents added here join it when they are saved.</p>}>
+    <Card title="🔍 Search" help={<p>Search finds documents by meaning (🧠 embeddings). The model is IBM Granite Embedding 311M Multilingual R2 (Apache-2.0). The index is <code>index/search-embeddings.bin</code> in the bucket, shared with other devices; documents added here join it when they are saved. Rebuild the index if you previously used another embedding model.</p>}>
       <div className="dm-row"><label>🧠 Model</label>
-        <span className="s-hint" style={{ margin: 0 }}>{m.emoji} {m.name} ({m.approx}) · bundled</span>
+        <span className="s-hint" style={{ margin: 0 }}>{m.emoji} {m.name} ({m.approx}) · bundled · Apache-2.0</span>
       </div>
       <RebuildRow />
     </Card>
@@ -134,7 +134,7 @@ function RebuildRow() {
       <div className="dm-row">
         <button type="button" className="btn" disabled={!!st.busy} onClick={() => void go()}>{st.busy || "🔁 Rebuild search index"}</button>
       </div>
-      <p className="s-hint">Reads every document with EmbeddingGemma on this device and saves a new index to the bucket. {msg || st.error}</p>
+      <p className="s-hint">Reads every document with Granite Embedding 311M on this device and saves a new index to the bucket. {msg || st.error}</p>
     </>
   );
 }

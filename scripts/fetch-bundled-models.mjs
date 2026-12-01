@@ -4,8 +4,8 @@
  * Run before `npm run build` / `npm run preview` (also wired as `npm run models:fetch` / prebuild).
  *
  * Bundled (not committed to git):
- *   - PP-OCRv6 tiny            ≈ 12 MB   Apache-2.0
- *   - EmbeddingGemma 300M q4   ≈ 200 MB  Gemma Terms of Use
+ *   - PP-OCRv6 tiny                         ≈ 12 MB   Apache-2.0
+ *   - Granite Embedding 311M Multilingual R2 ≈ 298 MB  Apache-2.0 (IBM)
  *   - Qwen2.5 1.5B Instruct q4f16_1-MLC + wasm  ≈ 880 MB  Apache-2.0
  *
  * Other models still download on first use.
@@ -20,7 +20,7 @@ const modelsRoot = join(root, "public", "models");
 
 const QWEN_ID = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
 const QWEN_WASM = "Qwen2-1.5B-Instruct-q4f16_1_cs1k-webgpu.wasm";
-const GEMMA_HF = "onnx-community/embeddinggemma-300m-ONNX";
+const GRANITE_HF = "onnx-community/granite-embedding-311m-multilingual-r2-ONNX";
 
 async function exists(path) {
   try {
@@ -92,12 +92,12 @@ await fetchTo(
   "https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_rec_onnx/resolve/2612ab37152ae0a677521bae4e1e3d4fb4cf7c30/inference.yml",
 );
 
-/* ---------- EmbeddingGemma 300M (q4 only) ---------- */
-console.log("\n== EmbeddingGemma 300M (q4) ==");
-const gemmaDir = join(modelsRoot, "hf", GEMMA_HF, "resolve", "main");
-await fetchHfFiles(GEMMA_HF, gemmaDir, {
-  // Skip huge non-q4 weight files; keep configs + tokenizer + q4 ONNX.
-  exclude: /^onnx\/model(?!_q4\b)/,
+/* ---------- IBM Granite Embedding 311M (quantized / q8) ---------- */
+console.log("\n== Granite Embedding 311M Multilingual R2 (q8) ==");
+const graniteDir = join(modelsRoot, "hf", GRANITE_HF, "resolve", "main");
+await fetchHfFiles(GRANITE_HF, graniteDir, {
+  // Skip full-precision / alternate quant files; keep configs + tokenizer + quantized ONNX (~298 MB).
+  exclude: /^onnx\/model(?!_quantized\b)/,
 });
 
 /* ---------- Qwen2.5 1.5B WebLLM + wasm ---------- */
@@ -112,4 +112,4 @@ await fetchTo(
 );
 
 console.log(`\nBundled models ready under public/models/`);
-console.log(`  OCR tiny, EmbeddingGemma q4, ${QWEN_ID} + wasm`);
+console.log(`  OCR tiny, Granite Embedding 311M q8, ${QWEN_ID} + wasm`);

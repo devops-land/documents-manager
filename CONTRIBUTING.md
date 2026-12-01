@@ -6,7 +6,7 @@ Thanks for helping! Small, focused pull requests are easiest to review.
 
 1. Node.js 20+.
 2. `npm install`
-3. `npm run models:fetch` — downloads the bundled PP-OCRv6 tiny weights into `public/models/` (also runs automatically before `npm run build`).
+3. `npm run models:fetch` — downloads bundled weights into `public/models/` (PP-OCRv6 tiny, **IBM Granite Embedding 311M Multilingual R2**, optional Qwen 1.5B; also runs automatically before `npm run build`).
 4. `npm run dev` and open http://localhost:5173.
 
 ## Guidelines
@@ -32,7 +32,7 @@ src/
   components/             Unlock, Settings, DocDetail, CropEditor, …
   lib/                    settings, vault, S3, store, privacy, …
   ocr/ meta/ search/      on-device engines (workers)
-public/models/            bundled OCR (fetched, not in git)
+public/models/            bundled OCR + Granite 311M (+ optional LLM; fetched, not in git)
 e2e/                      Playwright end-to-end tests (fake S3)
 tests/unit/               Vitest unit tests
 scripts/                  model fetch and other tooling

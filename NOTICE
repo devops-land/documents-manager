@@ -25,11 +25,14 @@ Vendored code
 
 Models bundled with the static build (fetched via `npm run models:fetch`, not committed)
 - PP-OCRv6 tiny (det + rec ONNX + inference.yml) under public/models/ppocr-v6t/ .. Apache-2.0
+- IBM Granite Embedding 311M Multilingual R2 (ONNX q8) under
+  public/models/hf/onnx-community/granite-embedding-311m-multilingual-r2-ONNX/ .. Apache-2.0
+  (original model: ibm-granite/granite-embedding-311m-multilingual-r2)
+- Qwen2.5 1.5B Instruct q4f16_1-MLC (+ wasm) under public/models/llm/ .......... Apache-2.0
 
 Models downloaded at runtime
 - PP-OCRv6 medium (det + rec ONNX), PaddlePaddle ................... Apache-2.0
 - PP-OCRv6 tiny (fallback when not using the bundled copy) ......... Apache-2.0
 - PaddleOCR-VL 1.6 WebGPU build (glebkudr/PaddleOCR-VL-1.6-WebGPU) .. Apache-2.0
 - Qwen2.5 0.5B / 1.5B Instruct, Qwen3.5 0.8B (MLC builds) .......... Apache-2.0
-- EmbeddingGemma 300M (ONNX) ....................................... Gemma Terms of Use
 - WebLLM model libraries (mlc-ai/binary-mlc-llm-libs) .............. Apache-2.0

@@ -13,7 +13,7 @@ When you add a document, models download once (then stay cached) and run **local
 | --- | --- | --- |
 | 📝 **Read the page** | Turns the photo/PDF into text | **PP-OCRv6** (PaddleOCR) — tiny by default, or medium; on a strong desktop you can use **PaddleOCR-VL 1.6** for harder scripts |
 | 🧾 **Fill in the filing card** | Suggests title, sender, date, and labels | Small **Qwen** chat models via **WebLLM** — pick **Qwen2.5 0.5B**, **Qwen3.5 0.8B**, or **Qwen2.5 1.5B** (default) per field |
-| 🔍 **Search by meaning** | “utility power charge” finds the electricity bill | **EmbeddingGemma 300M** (Google) via **transformers.js** |
+| 🔍 **Search by meaning** | “utility power charge” finds the electricity bill | **IBM Granite Embedding 311M Multilingual R2** via **transformers.js** |
 
 Only **one** of those engines sits in memory at a time (so phones don’t fall over). Downloads are one file at a time; while models are still fetching, new documents wait with a clear banner.
 
@@ -35,9 +35,9 @@ These are real instruct LLMs, quantized, running in-tab:
 
 You can assign a **different model per field** (title / from / date / labels). Labels only come from **your** list — the model doesn’t invent random categories.
 
-**🔍 Meaning search — EmbeddingGemma**
+**🔍 Meaning search — IBM Granite Embedding**
 
-- **EmbeddingGemma 300M** (~170 MB) — Google’s multilingual embedding model. Search is by *meaning*, not exact keywords. (Gemma Terms of Use apply to this model.)
+- **[Granite Embedding 311M Multilingual R2](https://huggingface.co/ibm-granite/granite-embedding-311m-multilingual-r2)** (~298 MB q8 ONNX, **Apache-2.0**) — IBM’s multilingual embedding model (768-d). Search is by *meaning*, not exact keywords. The browser build uses the ONNX port [`onnx-community/granite-embedding-311m-multilingual-r2-ONNX`](https://huggingface.co/onnx-community/granite-embedding-311m-multilingual-r2-ONNX) (bundled under `/models/hf/` after `npm run models:fetch`).
 
 Full license table: [Models and licenses](#models-and-licenses). Deeper internals: [docs/architecture.md](docs/architecture.md).
 
@@ -140,7 +140,7 @@ Weights are **not** in git. Defaults can be fetched with `npm run models:fetch`;
 | PP-OCRv6 tiny / medium | OCR | ≈ 12 MB (tiny, bundled) / 107 MB | Apache-2.0 |
 | PaddleOCR-VL 1.6 (WebGPU) | OCR (desktop) | ≈ 1.9 GB | Apache-2.0 |
 | Qwen2.5 0.5B / 1.5B, Qwen3.5 0.8B | Metadata (WebLLM) | ≈ 0.3–0.9 GB (1.5B can be bundled) | Apache-2.0 |
-| EmbeddingGemma 300M | Meaning search | ≈ 170 MB (bundled) | Gemma Terms of Use |
+| IBM Granite Embedding 311M Multilingual R2 (ONNX) | Meaning search | ≈ 298 MB q8 (bundled) | Apache-2.0 |
 
 Libraries and attribution: [NOTICE](NOTICE).
 
@@ -152,7 +152,7 @@ flowchart LR
     UI[App UI] --> Q[Processing queue]
     Q --> OCR["📝 PP-OCRv6 / PaddleOCR-VL"]
     Q --> LLM["🧾 Qwen via WebLLM"]
-    Q --> EMB["🔍 EmbeddingGemma"]
+    Q --> EMB["🔍 Granite Embedding 311M R2"]
     UI --> IDB[("Encrypted keys + settings")]
     UI --> ST["S3 client in the browser"]
     Q --> ST
@@ -175,7 +175,7 @@ can read and write the same bucket. All keys are relative to the optional 📂 F
 | `files/<id>/thumb.webp`, `files/<id>/raw-N.*` | Optional thumbnail / original photos written by other tools; kept, not used. |
 | `state/user.json` | Shared per-user state: `{v, trash: {<id>: {at, labels}}, purged: {…}, read, pinned, archived, updatedAt}`. |
 | `config/labels.json` | Label registry: `{v: 1, labels: {<name>: <emoji>}, updatedAt}`. |
-| `index/search-embeddings.bin` | 🧠 Search index (DMV1): `"DMV1"`, u32 header length, header JSON `{model, dim, quant: "int8", ids, updatedAt}` padded to 4 bytes, a Float32 scale per row, then Int8 × dim per row (rows L2-normalised, v ≈ q × scale). `model` is `embeddinggemma-300m-q4` (768). |
+| `index/search-embeddings.bin` | 🧠 Search index (DMV1) for **Granite Embedding 311M Multilingual R2**: `"DMV1"`, u32 header length, header JSON `{model, dim, quant: "int8", ids, updatedAt}` padded to 4 bytes, a Float32 scale per row, then Int8 × dim per row (rows L2-normalised, v ≈ q × scale). `model` is `granite-embedding-311m-multilingual-r2-q8`, `dim` is `768`. |
 | `settings.json` | Shared settings: `{v: 2, ocr: {phone, laptop}, ocrPages, metaModels: {title, from, date, labels}, metaPages, searchModel, titlePrompt, fromPrompt, datePrompt, labelsPrompt, …}`. |
 
 `meta/<id>.json` fields used by this app (all other fields are **kept unchanged** when it saves):
@@ -270,7 +270,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development and PR checks. Security r
 - A document is uploaded once it has been read: closing the tab while it is still being read loses it.
 - 🗑️ Trash: documents can be restored; "Delete forever" is left to whatever manages the bucket (nothing is deleted here).
 - Big documents are held in memory and uploaded with a single PUT (no multipart upload).
-- Search uses EmbeddingGemma only; rebuild the index after upgrading from an older app that used another embedding model.
+- Search uses **IBM Granite Embedding 311M Multilingual R2** only; rebuild the index (⚙️ → 🔍 Search → 🔁 Rebuild) after upgrading from Granite 97M, EmbeddingGemma, or any other embedding model.
 - No Arabic OCR with PP-OCRv6 (use PaddleOCR-VL on a desktop) and no automatic page rotation.
 
 ## License

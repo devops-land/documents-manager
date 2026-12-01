@@ -43,7 +43,7 @@ export async function seedStorageSettings(page: Page) {
       prompts: { title: "", from: "", date: "", labels: "" },
       labels: [{ name: "Finance", emoji: "💶" }],
       recipientNames: "",
-      searchModel: "gemma-300m",
+      searchModel: "granite-311m",
       s3: { endpoint, region, bucket, prefix: "", pathStyle: true },
       sources: { huggingFace: "https://huggingface.co", webllmLibs: "https://example.invalid/libs" },
       debug: false,

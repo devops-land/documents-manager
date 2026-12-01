@@ -13,14 +13,14 @@ describe("search-embeddings.bin format", () => {
     data.set(qa.q, 0);
     data.set(qb.q, dim);
     const bin = vecBuild(
-      { model: "embeddinggemma-300m-q4", dim, quant: "int8", ids: ["doc-a", "doc-b"], updatedAt: "2026-01-01T00:00:00.000Z" },
+      { model: "granite-embedding-311m-multilingual-r2-q8", dim, quant: "int8", ids: ["doc-a", "doc-b"], updatedAt: "2026-01-01T00:00:00.000Z" },
       scales,
       data,
     );
     const parsed = vecParse(bin.buffer);
     expect(parsed).not.toBeNull();
     expect(parsed!.hdr.ids).toEqual(["doc-a", "doc-b"]);
-    expect(parsed!.hdr.model).toBe("embeddinggemma-300m-q4");
+    expect(parsed!.hdr.model).toBe("granite-embedding-311m-multilingual-r2-q8");
     expect(parsed!.hdr.dim).toBe(dim);
     expect(Array.from(parsed!.scales)).toEqual(Array.from(scales));
     expect(Array.from(parsed!.data)).toEqual(Array.from(data));

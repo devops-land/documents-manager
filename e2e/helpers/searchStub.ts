@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { FakeBucket } from "./fakeS3";
 
 export const SEARCH_DIM = 768;
-export const SEARCH_MODEL_ID = "embeddinggemma-300m-q4";
+export const SEARCH_MODEL_ID = "granite-embedding-311m-multilingual-r2-q8";
 
 /** Unit vector along `axis` (length SEARCH_DIM). */
 export function axisVec(axis: number, dim = SEARCH_DIM): Float32Array {

@@ -96,6 +96,8 @@ export interface SearchModel {
   hf: string;
   dtype: "q4" | "q8" | "fp32";
   dim: number;
+  /** transformers.js feature-extraction pooling (Granite uses CLS). */
+  pooling: "mean" | "cls";
   prefixQuery: string;
   prefixPassage: string;
   approx: string;
@@ -108,12 +110,19 @@ export interface SearchModel {
   bundled?: boolean;
 }
 
-export const DEFAULT_SEARCH = "gemma-300m";
+export const DEFAULT_SEARCH = "granite-311m";
 
 export const SEARCH_MODELS: SearchModel[] = [
-  { key: "gemma-300m", name: "EmbeddingGemma 300M", emoji: "💎", hf: "onnx-community/embeddinggemma-300m-ONNX", dtype: "q4", dim: 768,
-    prefixQuery: "task: search result | query: ", prefixPassage: "title: none | text: ", approx: "≈ 170 MB", bytes: 169_527_245, badge: "⭐ Bundled",
-    note: "The only search model: Google's multilingual embeddings (Gemma license). Shipped with the app under /models/hf/.", floor: 0.45, bundled: true },
+  {
+    key: "granite-311m", name: "Granite Embedding 311M", emoji: "🪨",
+    hf: "onnx-community/granite-embedding-311m-multilingual-r2-ONNX", dtype: "q8", dim: 768,
+    pooling: "cls",
+    // Granite is trained without E5/Gemma-style task prefixes.
+    prefixQuery: "", prefixPassage: "",
+    approx: "≈ 298 MB", bytes: 312_556_945, badge: "⭐ Bundled · Apache-2.0",
+    note: "IBM Granite Embedding 311M Multilingual R2 (ONNX). Stronger multilingual meaning search. Apache-2.0; shipped under /models/hf/.",
+    floor: 0.4, bundled: true,
+  },
 ];
 
 export const SEARCH_BY_KEY = Object.fromEntries(SEARCH_MODELS.map((m) => [m.key, m])) as Record<string, SearchModel>;
