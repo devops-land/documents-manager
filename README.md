@@ -1,19 +1,52 @@
 # 📁 Documents Manager
 
-Scan, read and organise your paper documents — on your own device. Documents Manager is a small PWA (an installable
-web app) with **no backend**: OCR and AI run in the browser, and documents are read from and saved
-directly to **your own S3-compatible bucket** (AWS S3, Cloudflare R2, MinIO, Backblaze B2, Wasabi, …).
+**Take a photo of a bill or letter — your browser reads it, names it, and finds it later by meaning.**  
+No cloud AI API. No app server. The smart parts run **in the frontend** (your phone or laptop tab), and files live in **a bucket you own**.
 
 ![Demo: unlock, list, open a document, meaning search](docs/images/demo.gif)
 
-- 📷 Scan with the camera or upload photos / PDFs
-- ✂️ Crop and straighten photos (colours are never changed — no whitening, no filters)
-- 📝 On-device OCR: PP-OCRv6 tiny (default) or medium, or PaddleOCR-VL on desktops with WebGPU
-- 🧾 Title, sender (From), date and labels written by small on-device language models (WebLLM), one model per field
-- 🔍 Search by meaning (EmbeddingGemma 300M)
-- 🏷️ Your own labels (categories) — the model only picks from your list
-- ☁️ Direct S3 storage (nothing kept on the device); keys encrypted with your password
-- 🔒 Private numbers (IBAN, ID numbers, card numbers, birth dates…) stay in the full text only, never in titles or previews
+## AI in the frontend (not in the cloud)
+
+When you add a document, models download once (then stay cached) and run **locally in the page** — WebGPU / WebAssembly, not a remote “send my PDF to an API” service. Your scans are not uploaded to OpenAI, Google, or anyone else’s model endpoint.
+
+| Step | What happens | Model (in the browser) |
+| --- | --- | --- |
+| 📝 **Read the page** | Turns the photo/PDF into text | **PP-OCRv6** (PaddleOCR) — tiny by default, or medium; on a strong desktop you can use **PaddleOCR-VL 1.6** for harder scripts |
+| 🧾 **Fill in the filing card** | Suggests title, sender, date, and labels | Small **Qwen** chat models via **WebLLM** — pick **Qwen2.5 0.5B**, **Qwen3.5 0.8B**, or **Qwen2.5 1.5B** (default) per field |
+| 🔍 **Search by meaning** | “utility power charge” finds the electricity bill | **EmbeddingGemma 300M** (Google) via **transformers.js** |
+
+Only **one** of those engines sits in memory at a time (so phones don’t fall over). Downloads are one file at a time; while models are still fetching, new documents wait with a clear banner.
+
+### Meet the models
+
+**📝 Reading text — PaddleOCR**
+
+- **PP-OCRv6 tiny** (~12 MB) — default, ships with the app. Fast on phones; many Latin-script languages (incl. English & German).
+- **PP-OCRv6 medium** (~107 MB) — same family, more accurate, still classical OCR.
+- **PaddleOCR-VL 1.6** (~1.9 GB, desktop + WebGPU) — vision-language OCR for 100+ languages (incl. Arabic). Big download; falls back to tiny if it can’t run.
+
+**🧾 Understanding the document — Qwen (WebLLM)**
+
+These are real instruct LLMs, quantized, running in-tab:
+
+- **Qwen2.5 0.5B** (~295 MB) — lightest; good “safe” choice on phones.
+- **Qwen3.5 0.8B** (~454 MB) — newer small multilingual Qwen.
+- **Qwen2.5 1.5B** (~887 MB) — default everyday model; can ship with the build.
+
+You can assign a **different model per field** (title / from / date / labels). Labels only come from **your** list — the model doesn’t invent random categories.
+
+**🔍 Meaning search — EmbeddingGemma**
+
+- **EmbeddingGemma 300M** (~170 MB) — Google’s multilingual embedding model. Search is by *meaning*, not exact keywords. (Gemma Terms of Use apply to this model.)
+
+Full license table: [Models and licenses](#models-and-licenses). Deeper internals: [docs/architecture.md](docs/architecture.md).
+
+## Privacy in plain words
+
+- **Documents stay in your S3-compatible bucket** (AWS, Cloudflare R2, MinIO, Backblaze, Wasabi, …). The app talks to that bucket **from the browser**.
+- **AI runs on-device.** We don’t operate a backend that sees your files.
+- **Access keys** are encrypted with your password on this device; the app locks after 15 minutes idle.
+- Sensitive numbers (IBAN, ID, card numbers, birth dates, …) stay in the **full text**, not in titles or list previews.
 
 <p align="center">
   <img src="docs/images/02-list.png" alt="Document list" width="48%" />
@@ -24,69 +57,43 @@ directly to **your own S3-compatible bucket** (AWS S3, Cloudflare R2, MinIO, Bac
   <img src="docs/images/04-search.png" alt="Meaning search" width="48%" />
 </p>
 
-## How it works
+## What you can do
 
-```mermaid
-flowchart LR
-  subgraph Device["📱 / 💻 Your browser (PWA)"]
-    UI[React UI] --> Q[Processing queue]
-    Q --> OCR["📝 OCR<br/>onnxruntime-web (PP-OCRv6)<br/>or PaddleOCR-VL (WebGPU)"]
-    Q --> LLM["🧾 Metadata<br/>WebLLM (Qwen, Llama, Gemma)"]
-    Q --> EMB["🔍 Embeddings<br/>transformers.js"]
-    UI --> IDB[("💾 IndexedDB<br/>settings + encrypted S3 keys only")]
-    UI --> ST["☁️ Storage (SigV4 in the browser)"]
-    Q --> ST
-  end
-  ST <-->|"HTTPS + CORS"| S3[("☁️ Your S3-compatible bucket<br/>meta/&lt;id&gt;.json + files/&lt;id&gt;/…")]
-  OCR -. first use .-> HF["🤗 Model downloads<br/>(cached on the device)"]
-  LLM -. first use .-> HF
-  EMB -. first use .-> HF
-```
+- 📷 Scan with the camera or upload photos / PDFs  
+- ✂️ Crop and straighten (colours stay as photographed — no whitening filters)  
+- 🏷️ Organise with your own labels, pin, archive, trash  
+- 🔍 Search by meaning once the search index is ready  
+- 📱 Install as a PWA (Add to Home Screen / Install app)
 
-Only one model is in memory at a time, model downloads go one file at a time straight into the cache, and new
-documents wait ("⏸️ Waiting for models to finish downloading…") until the models are ready — this keeps phones from
-running out of memory. See [docs/architecture.md](docs/architecture.md) and
-[ADR 0001](docs/adr/0001-browser-only-pwa-with-direct-s3-storage.md).
+## Try it on your machine
 
-## Run it
-
-Requires Node.js 20+.
+You need **Node.js 20+**.
 
 ```bash
 npm install
-npm run models:fetch   # PP-OCRv6 tiny → public/models/ (also runs before build)
-npm run dev            # http://localhost:5173
-npm run build          # static files in dist/ (includes bundled OCR)
-npm run preview        # serve dist/ locally
+npm run models:fetch   # pulls bundled OCR (and other bundled weights) into public/models/
+npm run dev            # open http://localhost:5173
 ```
 
-Host `dist/` on any static host with HTTPS (needed for the camera, WebGPU, service worker and crypto). Open it on your
-phone and use **Share → Add to Home Screen** (iOS) or **Install app** (Chrome/Edge) to install it.
-
-The metadata models need **WebGPU** (recent Chrome / Edge, Safari 26 / iOS 26). OCR and search work without it.
-
-### Bundled models
-
-**PP-OCRv6 tiny** (~12 MB, Apache-2.0) ships with the build under `/models/ppocr-v6t/` so the default OCR engine works
-without a Hugging Face download. Run `npm run models:fetch` once (or rely on `prebuild`). Larger models (metadata LLMs,
-search embeddings, PaddleOCR-VL) still download on first use and stay cached on the device.
-
-### Tests
+Then open **⚙️ → ☁️ Storage**, point it at a bucket (see below), save keys, and scan something.
 
 ```bash
-npm run test:unit      # Vitest
-npm run test:e2e       # Playwright + in-memory fake S3 (builds + previews the app)
+npm run build && npm run preview   # production static files in dist/
+npm run test:unit                  # Vitest
+npm run test:e2e                   # Playwright (fake S3, no real bucket)
 ```
 
-## Set up storage
+Host `dist/` on any **HTTPS** static host (camera, WebGPU, service worker, and crypto need a secure context).
 
-1. Create a bucket (e.g. `documents`) at your S3-compatible provider.
-2. Create an access key **scoped to that one bucket** with object read + write (and list). Don't use an
-   account-wide or admin key: the key lives in your browser.
-   - Cloudflare R2: *R2 → Manage API tokens → Create token → Object Read & Write → apply to specific bucket only*.
-   - AWS: an IAM user with a policy allowing `s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` on that bucket only.
-3. Add a **CORS rule** to the bucket so the browser may talk to it (replace the origin with where you host the app;
-   add `http://localhost:5173` for development):
+**Tip:** Filling in titles/dates with Qwen needs **WebGPU** (recent Chrome / Edge, or Safari 26 / iOS 26). OCR and meaning search still work without it.
+
+## Set up your bucket (once)
+
+1. Create a bucket (e.g. `documents`) at your provider.  
+2. Create an access key that can **only** read/write/list **that** bucket (not an admin key — it will live in your browser).  
+   - **Cloudflare R2:** *Manage API tokens → Object Read & Write → specific bucket*.  
+   - **AWS:** IAM allowing `s3:ListBucket`, `GetObject`, `PutObject`, `DeleteObject` on that bucket only.  
+3. Add CORS so your app origin may call the bucket (include `http://localhost:5173` while developing):
 
    ```json
    [
@@ -100,8 +107,7 @@ npm run test:e2e       # Playwright + in-memory fake S3 (builds + previews the a
    ]
    ```
 
-   On R2 paste this under *Bucket → Settings → CORS policy*; on AWS under *Permissions → CORS*.
-4. In the app: **⚙️ → ☁️ Storage**, fill in:
+4. In the app (**⚙️ → ☁️ Storage**):
 
    | Field | AWS S3 | Cloudflare R2 | MinIO |
    |---|---|---|---|
@@ -109,31 +115,52 @@ npm run test:e2e       # Playwright + in-memory fake S3 (builds + previews the a
    | Region | e.g. `eu-central-1` | `auto` | `us-east-1` |
    | Path-style URLs | off (or on) | on | on |
 
-   Then enter the access key ID, secret key and a password, tap **💾 Save keys** and **✅ Test**.
+   Enter access key, secret, and a password → **💾 Save keys** → **✅ Test**.
 
-### Keys and the lock screen
+### Lock screen
 
-The keys are encrypted with your password (PBKDF2-SHA-256, 600,000 rounds → AES-256-GCM) and stored only in this
-browser's IndexedDB. The app asks for the password every time it opens and locks again after 15 minutes without use.
-There is no password recovery: if you forget it, remove the keys and enter them again — your documents in the bucket are not affected.
+Keys are encrypted with your password (PBKDF2 + AES-GCM) in this browser only. Forgotten password? Remove the keys and enter them again — **documents in the bucket are untouched**.
 
-### No local copies
+### No “offline folder” of documents
 
-The app works **directly on the bucket**, like the original server version — there is no sync and no offline mode.
-On unlock and on **🔄 Refresh** it reads the list index — `index/manifest.json` with its per-year list and preview
-shards, `index/fresh.json` and `index/overrides.json` (see Storage format) — plus `state/user.json`,
-`config/labels.json`, `settings.json` and `index/search-embeddings.bin`. A document's full `meta/<id>.json` (text, summary,
-files) is read only when you open it, and kept in memory for the session. A bucket without `index/manifest.json`
-(e.g. a brand-new one) is read from `meta/<id>.json` instead (12 at a time). Thumbnails (`files/<id>/thumb.webp`, else the first page made small) and a document's pages and PDF
-are fetched when shown and kept in memory only (object URLs, freed when the view closes / the tab closes).
+The bucket is the source of truth. Unlock / 🔄 Refresh loads the list from the bucket; opening a document fetches its pages. Settings, **encrypted** keys, and **downloaded AI models** are what stay on the device. Details for developers: [Storage format](#storage-format).
 
-Every change is written straight to the bucket: a new document's files, `meta/<id>.json` and its list row in
-`index/fresh.json` once it has been read; edits to `meta/<id>.json` and `index/overrides.json` a moment after you type; ⭐ 🗄️ 🆕 🗑️ to `state/user.json`, labels to `config/labels.json`, settings to
-`settings.json`. Nothing is ever deleted from the bucket: deleting a document moves it to the shared Trash.
+## Settings (short tour)
 
-The only things stored in the browser are the app settings, the **encrypted** S3 keys, and the downloaded AI models.
-Documents, files and thumbnails left by earlier versions (IndexedDB `docs`/`files`, Cache Storage `dm-files`) are
-deleted on start.
+On start the app warms OCR, search, and metadata models in the background (“⬇️ Downloading models…”). Tap that banner (or **⚙️**) for:
+
+🧠 Models · 📝 OCR · 🧾 Metadata · 🔍 Search · ☁️ Storage · 🏷️ Labels · 🐞 Advanced
+
+## Models and licenses
+
+Weights are **not** in git. Defaults can be fetched with `npm run models:fetch`; others download on first use and cache on the device. Check each license before you use it:
+
+| Model | Job | Size | License |
+|---|---|---|---|
+| PP-OCRv6 tiny / medium | OCR | ≈ 12 MB (tiny, bundled) / 107 MB | Apache-2.0 |
+| PaddleOCR-VL 1.6 (WebGPU) | OCR (desktop) | ≈ 1.9 GB | Apache-2.0 |
+| Qwen2.5 0.5B / 1.5B, Qwen3.5 0.8B | Metadata (WebLLM) | ≈ 0.3–0.9 GB (1.5B can be bundled) | Apache-2.0 |
+| EmbeddingGemma 300M | Meaning search | ≈ 170 MB (bundled) | Gemma Terms of Use |
+
+Libraries and attribution: [NOTICE](NOTICE).
+
+## How it works (for the curious)
+
+```mermaid
+flowchart LR
+  subgraph Device["📱 / 💻 Your browser"]
+    UI[App UI] --> Q[Processing queue]
+    Q --> OCR["📝 PP-OCRv6 / PaddleOCR-VL"]
+    Q --> LLM["🧾 Qwen via WebLLM"]
+    Q --> EMB["🔍 EmbeddingGemma"]
+    UI --> IDB[("Encrypted keys + settings")]
+    UI --> ST["S3 client in the browser"]
+    Q --> ST
+  end
+  ST <-->|"HTTPS + CORS"| S3[("Your bucket")]
+```
+
+See [docs/architecture.md](docs/architecture.md) and [ADR 0001](docs/adr/0001-browser-only-pwa-with-direct-s3-storage.md).
 
 ## Storage format
 
@@ -212,31 +239,6 @@ Rules this app follows so it can share a bucket with other tools:
   per document is the original app's (title, original title, sender, labels, date, date label, summary, ≤ 1,800
   characters of the first pages), so vectors from both apps match. Rebuilding reads each `meta/<id>.json` (a few ahead).
 
-## Settings
-
-On start the app downloads the selected OCR, search and metadata models in the background ("⬇️ Downloading
-models…", tap it for ⚙️ → 🧠 Models), and again when you pick another model. Documents wait while it runs; phones
-download one file at a time; models already on the device are not downloaded again.
-
-**⚙️** (bottom-left on phones, bottom-right on desktops) has short sections:
-🧠 Models (what is loaded / downloaded, sizes) · 📝 OCR (engine per device type, 📄 pages to read, 1–200) ·
-🧾 Metadata (a model per field, prompts, 📄 pages for metadata, your names so 📨 From never returns the recipient) ·
-🔍 Search · ☁️ Storage · 🏷️ Labels · 🐞 Advanced (model download addresses).
-
-## Models and licenses
-
-Models are **not** included in this repository. They download on first use from Hugging Face / the official MLC
-builds (configurable in 🐞 Advanced) and stay cached on the device. Check each model's license before using it:
-
-| Model | Used for | Size | License |
-|---|---|---|---|
-| PP-OCRv6 tiny / medium | OCR | ≈ 12 MB (bundled) / 107 MB | Apache-2.0 |
-| PaddleOCR-VL 1.6 (WebGPU build) | OCR, desktop only | ≈ 1.9 GB | Apache-2.0 |
-| Qwen2.5 0.5B / 1.5B, Qwen3.5 0.8B | metadata | ≈ 0.3–0.9 GB (1.5B bundled) | Apache-2.0 |
-| EmbeddingGemma 300M | search | ≈ 170 MB (bundled) | Gemma Terms of Use |
-
-See [NOTICE](NOTICE) for the libraries and vendored code.
-
 ## Project layout
 
 ```
@@ -251,7 +253,7 @@ src/
   meta/                   WebLLM metadata extraction, prompts, answer clean-up
   search/                 embeddings worker + search
 public/
-  models/                 bundled PP-OCRv6 tiny (fetched; not in git) — see public/models/README.md
+  models/                 bundled weights (fetched; not in git) — see public/models/README.md
   sw.js                   service worker (app shell + model cache)
   vendor/paddleocr-vl/    PaddleOCR-VL WebGPU runtime (Apache-2.0)
 e2e/                      Playwright end-to-end tests (fake S3)
