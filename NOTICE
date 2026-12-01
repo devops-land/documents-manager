@@ -18,15 +18,11 @@ Bundled libraries (npm)
 - js-yaml ...................... MIT
 
 Vendored code
-- public/vendor/paddleocr-vl/ — PaddleOCR-VL WebGPU 0.1.0 (commit f7d2f8a), Apache-2.0,
-  Copyright 2026 SotaOCR. Modified: configurable model base URL, no second cache copy while
-  loading. See public/vendor/paddleocr-vl/LICENSE.txt and NOTICE.txt.
 - src/ocr/ppocr.worker.js — pre/post-processing written after PaddleOCR's DBPostProcess,
   CTCLabelDecode and get_rotate_crop_image (PaddleOCR, Apache-2.0).
 
 Models downloaded at runtime (from the configured host)
 - PP-OCRv6 tiny / medium (det + rec ONNX), PaddlePaddle ............ Apache-2.0
-- PaddleOCR-VL 1.6 WebGPU build (glebkudr/PaddleOCR-VL-1.6-WebGPU) .. Apache-2.0
 - IBM Granite Embedding 311M Multilingual R2 (ONNX q8)
   (ibm-granite / onnx-community ports) ............................. Apache-2.0
 - IBM Granite 4.0 Nano 350M / 1B Instruct (ONNX-web, transformers.js)

@@ -1,4 +1,4 @@
-/* Phone or desktop? Phones get smaller memory budgets and never PaddleOCR-VL or the 7B model. */
+/* Phone or desktop? Phones get smaller memory budgets and skip desktop-only models. */
 export function isPhone(): boolean {
   try {
     const nav = navigator as Navigator & { userAgentData?: { mobile?: boolean } };

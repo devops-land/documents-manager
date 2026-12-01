@@ -56,13 +56,13 @@ function OcrCard() {
   const s = useSettings();
   const pick = (dev: "phone" | "laptop") => (
     <select value={s.ocr[dev]} onChange={(e) => updateSettings((x) => ({ ocr: { ...x.ocr, [dev]: e.target.value as OcrKey } }))}>
-      {OCR_ENGINES.filter((m) => dev === "laptop" || !m.laptopOnly).map((m) => <option key={m.key} value={m.key}>{m.emoji} {m.name} ({m.approx}){m.badge ? " · " + m.badge : ""}</option>)}
+      {OCR_ENGINES.map((m) => <option key={m.key} value={m.key}>{m.emoji} {m.name} ({m.approx}){m.badge ? " · " + m.badge : ""}</option>)}
     </select>
   );
   return (
     <Card title="📝 OCR (reading the text)" help={<>
       {OCR_ENGINES.map((m) => <p key={m.key}><b>{m.emoji} {m.name}</b> — {m.note}</p>)}
-      <p>If medium or PaddleOCR-VL fails, PP-OCRv6 tiny reads the rest. Pages are never rotated automatically.</p>
+      <p>If medium fails, PP-OCRv6 tiny reads the rest. Pages are never rotated automatically.</p>
     </>}>
       <div className="dm-row"><label>📱 Phone</label>{pick("phone")}</div>
       <div className="dm-row"><label>💻 Desktop</label>{pick("laptop")}</div>
