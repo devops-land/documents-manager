@@ -38,7 +38,7 @@ export const DEFAULT_LABELS: Label[] = [
 ];
 
 export interface Settings {
-  /** OCR engine per device type (PaddleOCR-VL is desktop-only). */
+  /** OCR engine per device type. */
   ocr: { phone: OcrKey; laptop: OcrKey };
   /** 📄 Pages to read with OCR (also limits 🔁 Run OCR again and the search text). */
   ocrPages: number;
@@ -84,14 +84,14 @@ const clamp = (n: unknown, lo: number, hi: number, def: number) => {
 export function normalize(raw: unknown): Settings {
   const o = (raw && typeof raw === "object" ? raw : {}) as Partial<Settings>;
   const d = DEFAULT_SETTINGS;
-  const okOcr = (k: unknown, phone: boolean): OcrKey =>
-    typeof k === "string" && k in OCR_BY_KEY && !(phone && OCR_BY_KEY[k as OcrKey].laptopOnly) ? (k as OcrKey) : DEFAULT_OCR;
+  const okOcr = (k: unknown): OcrKey =>
+    typeof k === "string" && k in OCR_BY_KEY ? (k as OcrKey) : DEFAULT_OCR;
   const okLlm = (k: unknown) => (typeof k === "string" && k in LLM_BY_KEY ? k : DEFAULT_LLM);
   const mm = (o.metaModels || {}) as Partial<Record<MetaField, string>>;
   const title = okLlm(mm.title);
   const ocrPages = clamp(o.ocrPages, PAGES_MIN, PAGES_MAX, d.ocrPages);
   return {
-    ocr: { phone: okOcr(o.ocr?.phone, true), laptop: okOcr(o.ocr?.laptop, false) },
+    ocr: { phone: okOcr(o.ocr?.phone), laptop: okOcr(o.ocr?.laptop) },
     ocrPages,
     metaModels: { title, from: mm.from ? okLlm(mm.from) : title, date: okLlm(mm.date), labels: okLlm(mm.labels) },
     metaPages: Math.min(ocrPages, clamp(o.metaPages, PAGES_MIN, PAGES_MAX, d.metaPages)),

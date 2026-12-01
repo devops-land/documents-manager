@@ -1,8 +1,7 @@
 /* ⬇️ Model files (OCR models) in the browser's Cache Storage ("dm-models").
    Downloads run ONE file at a time and stream straight into the cache (no extra copies in memory — holding big
    models two or three times while saving them used to crash iPhone Safari). The service worker (public/sw.js)
-   answers later requests for these URLs from the same cache, so engines that fetch files themselves
-   (PaddleOCR-VL) also work offline after the first download. */
+   answers later requests for these URLs from the same cache. */
 import { hub } from "./hub";
 
 export const MODEL_CACHE = "dm-models";
