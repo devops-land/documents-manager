@@ -81,10 +81,16 @@ async function loadPp(key: OcrKey) {
   if (pp.alive) { pp.kill(); ppKey = null; }
   hub.setLoaded("ocr", key, e.name, "loading");
   try {
+    // Asyncify WASM (~26 MiB) cannot ship in the Pages bundle; cache it from jsDelivr so the SW can serve it offline.
+    const ortWasmBase = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/";
+    await ensureFiles("ort-wasm", "ONNX Runtime", [
+      { url: ortWasmBase + "ort-wasm-simd-threaded.asyncify.wasm", bytes: 27_190_919 },
+      { url: ortWasmBase + "ort-wasm-simd-threaded.asyncify.mjs", bytes: 48_533 },
+    ]);
     const [det, rec, yml] = [await readModelFile(files[0]), await readModelFile(files[1]), await readModelFile(files[2])];
     const dict = parseDict(yml);
     const gpu = !isPhone() && (await probeGpu()).webgpu;
-    await pp.call({ type: "init", cfg: { name: e.name, det: e.db, dict, dictSize: e.rec!.dictSize, detBytes: det, recBytes: rec, gpu } }, [det, rec]);
+    await pp.call({ type: "init", cfg: { name: e.name, det: e.db, dict, dictSize: e.rec!.dictSize, detBytes: det, recBytes: rec, gpu, wasmPaths: ortWasmBase } }, [det, rec]);
     ppKey = key;
     hub.setLoaded("ocr", key, e.name, "ready");
   } catch (err) {

@@ -1,15 +1,18 @@
 /* PP-OCRv6 (tiny or medium) in a module Web Worker, so the page never blocks.
    det (DB) + rec (CTC) ONNX models from PaddlePaddle (Apache-2.0) on onnxruntime-web (WASM, plus WebGPU for detection
-   on desktops when available). No automatic rotation: pages are read as they are (crop/straighten happens before).
+   on desktops when available). The WebGPU/asyncify WASM (~26 MiB) is loaded from the jsDelivr CDN (same ORT
+   version as package.json) so Cloudflare Pages never has to host a file over its 25 MiB asset limit.
+   No automatic rotation: pages are read as they are (crop/straighten happens before).
    Pre/post-processing follows PaddleOCR: DetResizeForTest + NormalizeImage (BGR, ImageNet mean/std), DBPostProcess
    (values from each model's inference.yml), get_rotate_crop_image (rot90 when h/w ≥ 1.5), RecResizeImg 3×48×W
    ((x/255−0.5)/0.5, zero pad), CTCLabelDecode (blank 0, dictionary from inference.yml, last class = space).
    The main thread downloads/caches the model files and hands the bytes over (transferred, not copied).
-   Messages: {id,type:"init",cfg:{name,det,dict,detBytes,recBytes,gpu}} → {id,info};
+   Messages: {id,type:"init",cfg:{name,det,dict,detBytes,recBytes,gpu,wasmPaths}} → {id,info};
              {id,type:"recognize",bitmap} → {id,result:{text,boxes,lines,ms,detMs,recMs}};
              progress → {id,progress:{kind,…}}; {id,type:"dispose"}; errors → {id,error:{name,message,stack}}. */
 import * as ort from "onnxruntime-web/webgpu";
-import ortWasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
+
+const ORT_WASM_CDN = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/";
 
 let DET = { thresh: 0.2, boxThresh: 0.45, unclip: 1.4, minSize: 3, maxCandidates: 3000 };
 const REC_H = 48, REC_MIN_W = 320, REC_MAX_W = 3200, REC_BATCH_PIXELS = 6 * 640, REC_MIN_SCORE = 0.3;
@@ -25,7 +28,8 @@ async function init(id, cfg) {
     const d = cfg.det, num = (v, lo, hi, def) => (typeof v === "number" && v >= lo && v <= hi ? v : def);
     DET = { thresh: num(d.thresh, 0.01, 0.99, 0.2), boxThresh: num(d.boxThresh, 0.01, 0.99, 0.45), unclip: num(d.unclip, 0.5, 4, 1.4), minSize: 3, maxCandidates: num(d.maxCandidates, 1, 10000, 3000) };
   }
-  ort.env.wasm.wasmPaths = { wasm: new URL(ortWasmUrl, self.location.href).href };
+  // CDN (or a pre-cached same URL via dm-models) — never Vite-bundled; asyncify is ~26 MiB.
+  ort.env.wasm.wasmPaths = typeof cfg.wasmPaths === "string" && cfg.wasmPaths ? cfg.wasmPaths : ORT_WASM_CDN;
   const hc = (self.navigator && navigator.hardwareConcurrency) || 2;
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, hc - 1)) : 1;
   ort.env.wasm.proxy = false;
