@@ -53,7 +53,7 @@ export interface Settings {
   recipientNames: string;
   searchModel: string;
   s3: { endpoint: string; region: string; bucket: string; prefix: string; pathStyle: boolean };
-  /** Where models download from. Defaults are the official sources; point them at your own mirror if you like. */
+  /** Where models download from. Defaults are Hugging Face + official WebLLM libs; override if you like. */
   sources: { huggingFace: string; webllmLibs: string };
   /** Free-form debug switches. */
   debug: boolean;

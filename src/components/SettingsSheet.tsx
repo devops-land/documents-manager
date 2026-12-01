@@ -112,7 +112,7 @@ function SearchCard() {
   return (
     <Card title="🔍 Search" help={<p>Search finds documents by meaning (🧠 embeddings). The model is IBM Granite Embedding 311M Multilingual R2 (Apache-2.0). The index is <code>index/search-embeddings.bin</code> in the bucket, shared with other devices; documents added here join it when they are saved. Rebuild the index if you previously used another embedding model.</p>}>
       <div className="dm-row"><label>🧠 Model</label>
-        <span className="s-hint" style={{ margin: 0 }}>{m.emoji} {m.name} ({m.approx}) · bundled · Apache-2.0</span>
+        <span className="s-hint" style={{ margin: 0 }}>{m.emoji} {m.name} ({m.approx}) · Apache-2.0 · downloads from the model host</span>
       </div>
       <RebuildRow />
     </Card>
@@ -257,13 +257,34 @@ function PromptEditor({ field, onField }: { field: MetaField; onField: (f: MetaF
   );
 }
 
+/** Drop the cached app shell (HTML/JS/CSS) and reload so a new deploy is used. Keeps downloaded AI models. */
+async function refreshAppShell() {
+  try {
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => /^dm-shell/.test(k)).map((k) => caches.delete(k)));
+    }
+  } catch { /* still reload */ }
+  location.reload();
+}
+
 function AdvancedCard() {
   const s = useSettings();
+  const [upd, setUpd] = useState("");
   return (
-    <Card title="🐞 Advanced" help={<p>Models download from these addresses the first time they are needed and stay cached on the device. Point them at your own mirror if you prefer; it must serve the same files with CORS.</p>}>
+    <Card title="🐞 Advanced" help={<p>Models download from Hugging Face / official WebLLM libs the first time they are needed and stay cached on this device (not in your document bucket). You can point these at a mirror if you prefer; CORS is enough with <code>COEP: credentialless</code>.</p>}>
       <div className="dm-row"><label>🤗 Model host</label><input value={s.sources.huggingFace} onChange={(e) => updateSettings((x) => ({ sources: { ...x.sources, huggingFace: e.target.value } }))} /></div>
       <div className="dm-row"><label>🧩 WebLLM libraries</label><input value={s.sources.webllmLibs} onChange={(e) => updateSettings((x) => ({ sources: { ...x.sources, webllmLibs: e.target.value } }))} /></div>
-      <div className="dm-row"><button className="btn ghost" onClick={() => updateSettings(() => ({ prompts: { title: "", from: "", date: "", labels: "" } }))}>↩️ Reset all prompts</button></div>
+      <div className="dm-row" style={{ flexWrap: "wrap" }}>
+        <button type="button" className="btn" data-testid="app-update" disabled={!!upd && upd.startsWith("⏳")} onClick={() => { setUpd("⏳ Updating…"); void refreshAppShell(); }}>🔄 Update app</button>
+        <button type="button" className="btn ghost" onClick={() => updateSettings(() => ({ prompts: { title: "", from: "", date: "", labels: "" } }))}>↩️ Reset all prompts</button>
+      </div>
+      <p className="s-hint">Update app clears the offline shell cache and reloads (downloaded models stay). Use this if the page looks stuck on an old version.</p>
+      {upd && <p role="status" style={{ fontWeight: 600 }}>{upd}</p>}
     </Card>
   );
 }

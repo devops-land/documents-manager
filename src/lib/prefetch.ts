@@ -18,17 +18,10 @@ const isQuota = (e: unknown) => { const x = e as { name?: string; message?: stri
 
 async function searchCached(key: string): Promise<boolean> {
   const m = SEARCH_BY_KEY[key]; if (!m) return false;
-  // Bundled search weights ship with the app; still run prefetch once to warm Cache Storage from /models/hf/.
-  if (m.bundled && "caches" in self) {
-    const keys = await withTimeout(caches.open("transformers-cache").then((c) => c.keys()), 8000, null);
-    if (!keys) return false;
-    if (keys.some((r) => r.url.includes(m.hf) && /\.onnx(_data)?$/.test(r.url))) return true;
-    return false;
-  }
   if (!("caches" in self)) return false;
   const keys = await withTimeout(caches.open("transformers-cache").then((c) => c.keys()), 8000, null);
   if (!keys) return true; // can't tell quickly (slow Cache Storage): don't download again
-  return keys.some((r) => r.url.includes(m.hf) && /\.onnx(_data)?$/.test(r.url));
+  return keys.some((r) => r.url.includes(m.hf) && /\.onnx(_data)?(_\d+)?$/.test(r.url));
 }
 async function freeBytes(): Promise<number> {
   try { const e = await navigator.storage.estimate(); return e.quota ? e.quota - (e.usage || 0) : Infinity; } catch { return Infinity; }

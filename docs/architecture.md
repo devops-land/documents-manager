@@ -42,7 +42,7 @@ flowchart TB
 After unlock (or even before storage is fully set up), `startBackgroundSync()` in `src/lib/prefetch.ts` fires **without awaiting** from the UI:
 
 1. **`loadVectors()`** — if the vault is unlocked and S3 is configured, fetch `index/search-embeddings.bin` (ETag-skipped when unchanged; falls back to legacy `index/vectors.bin`).
-2. **`startPrefetch()`** — download or warm the selected OCR engine, Granite Embedding 311M, and unique metadata LLM keys. Already-cached / bundled models are skipped. Progress surfaces in the download banner via the hub.
+2. **`startPrefetch()`** — download or warm the selected OCR engine, Granite Embedding 311M, and unique metadata LLM keys from the configured model host. Already-cached models are skipped. Progress surfaces in the download banner via the hub.
 
 The document list loads from the bucket in parallel (`store` refresh). The UI never waits for models or the index.
 
@@ -63,7 +63,7 @@ The document list loads from the bucket in parallel (`store` refresh). The UI ne
 3. **Idle unload** — ~30 s on phones, ~3 min on desktops.
 4. The hub drives the top banner (`⬇️ Downloading…`, `🧠 Loading…`) and queue pause flags.
 
-Bundled defaults (after `npm run models:fetch`) are served from same-origin `/models/…` (PP-OCRv6 tiny, Granite Embedding 311M, Qwen2.5 1.5B). Other engines still come from Hugging Face / MLC on first use.
+Defaults download from **Hugging Face** and official **WebLLM** library URLs (⚙️ → 🐞 Advanced to override). Models are cached in the browser only — never written to the document bucket. The app uses `Cross-Origin-Embedder-Policy: credentialless`.
 
 ## Storage layout
 
@@ -81,7 +81,7 @@ Writes use ETag / `If-Match` where races matter (fresh/overrides, index append).
 Default (and only) search model: **IBM Granite Embedding 311M Multilingual R2** (Apache-2.0).
 
 - HF weights: [`ibm-granite/granite-embedding-311m-multilingual-r2`](https://huggingface.co/ibm-granite/granite-embedding-311m-multilingual-r2)
-- Browser ONNX: [`onnx-community/granite-embedding-311m-multilingual-r2-ONNX`](https://huggingface.co/onnx-community/granite-embedding-311m-multilingual-r2-ONNX) (q8 ≈ 298 MB), mirrored under `/models/hf/` when bundled
+- Browser ONNX: [`onnx-community/granite-embedding-311m-multilingual-r2-ONNX`](https://huggingface.co/onnx-community/granite-embedding-311m-multilingual-r2-ONNX) (q8 ≈ 298 MB), downloaded from the model host (may be multi-file `model_quantized.onnx` + `.onnx_data*`)
 - Catalog key `granite-311m`; index header id `granite-embedding-311m-multilingual-r2-q8`; **768**-d vectors; CLS pooling (no E5/Gemma task prefixes)
 
 Flow:

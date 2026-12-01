@@ -91,19 +91,7 @@ export function ensure(): Promise<SearchModel> {
     await hub.makeRoom("search");
     hub.setLoaded("search", m.key, m.name, "loading");
     try {
-      // Prefer same-origin /models/hf/ when the build shipped the weights; otherwise Hugging Face.
-      // Missing local files used to return the SPA HTML → "Unexpected token '<' … is not valid JSON".
-      let remoteHost = getSettings().sources.huggingFace;
-      if (m.bundled && typeof location !== "undefined") {
-        const localBase = new URL("/models/hf/", location.origin).href;
-        const probe = new URL(`${m.hf}/resolve/main/config.json`, localBase).href;
-        try {
-          const r = await fetch(probe, { method: "GET", cache: "no-cache" });
-          const ct = r.headers.get("content-type") || "";
-          const head = r.ok ? (await r.clone().text()).slice(0, 32) : "";
-          if (r.ok && !/html/i.test(ct) && !/^\s*</.test(head)) remoteHost = localBase;
-        } catch { /* use Hugging Face */ }
-      }
+      const remoteHost = getSettings().sources.huggingFace;
       // Drop SPA-HTML entries that transformers.js may have cached earlier under this model id.
       if (typeof caches !== "undefined") {
         for (const name of await caches.keys()) {

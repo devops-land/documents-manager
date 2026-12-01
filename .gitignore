@@ -6,9 +6,9 @@ dist/
 .DS_Store
 *.log
 
-# Bundled model weights/configs (fetch with npm run models:fetch)
-public/models/**
-!public/models/README.md
+# Local model weights / upload staging (not used; downloads come from the model host)
+public/models/
+cos-models/
 
 # Test / tooling output
 coverage/

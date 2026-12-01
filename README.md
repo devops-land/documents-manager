@@ -37,7 +37,7 @@ You can assign a **different model per field** (title / from / date / labels). L
 
 **🔍 Meaning search — IBM Granite Embedding**
 
-- **[Granite Embedding 311M Multilingual R2](https://huggingface.co/ibm-granite/granite-embedding-311m-multilingual-r2)** (~298 MB q8 ONNX, **Apache-2.0**) — IBM’s multilingual embedding model (768-d). Search is by *meaning*, not exact keywords. The browser build uses the ONNX port [`onnx-community/granite-embedding-311m-multilingual-r2-ONNX`](https://huggingface.co/onnx-community/granite-embedding-311m-multilingual-r2-ONNX) (bundled under `/models/hf/` after `npm run models:fetch`).
+- **[Granite Embedding 311M Multilingual R2](https://huggingface.co/ibm-granite/granite-embedding-311m-multilingual-r2)** (~298 MB q8 ONNX, **Apache-2.0**) — IBM’s multilingual embedding model (768-d). Search is by *meaning*, not exact keywords. The browser build uses the ONNX port [`onnx-community/granite-embedding-311m-multilingual-r2-ONNX`](https://huggingface.co/onnx-community/granite-embedding-311m-multilingual-r2-ONNX), downloaded from the configured model host on first use.
 
 Full license table: [Models and licenses](#models-and-licenses). Deeper internals: [docs/architecture.md](docs/architecture.md).
 
@@ -71,9 +71,10 @@ You need **Node.js 20+**.
 
 ```bash
 npm install
-npm run models:fetch   # pulls bundled OCR (and other bundled weights) into public/models/
 npm run dev            # open http://localhost:5173
 ```
+
+Models download on first use from **Hugging Face** / official WebLLM libs (override in ⚙️ → 🐞 Advanced). They are cached in the browser, not stored in your document bucket.
 
 Then open **⚙️ → ☁️ Storage**, point it at a bucket (see below), save keys, and scan something.
 
@@ -133,14 +134,14 @@ On start the app warms OCR, search, and metadata models in the background (“�
 
 ## Models and licenses
 
-Weights are **not** in git. Defaults can be fetched with `npm run models:fetch`; others download on first use and cache on the device. Check each license before you use it:
+Weights are **not** in git. They download on first use from Hugging Face (and official WebLLM libs) and cache on the device — not in your S3 bucket. Check each license before you use it:
 
 | Model | Job | Size | License |
 |---|---|---|---|
-| PP-OCRv6 tiny / medium | OCR | ≈ 12 MB (tiny, bundled) / 107 MB | Apache-2.0 |
+| PP-OCRv6 tiny / medium | OCR | ≈ 12 MB / 107 MB | Apache-2.0 |
 | PaddleOCR-VL 1.6 (WebGPU) | OCR (desktop) | ≈ 1.9 GB | Apache-2.0 |
-| Qwen2.5 0.5B / 1.5B, Qwen3.5 0.8B | Metadata (WebLLM) | ≈ 0.3–0.9 GB (1.5B can be bundled) | Apache-2.0 |
-| IBM Granite Embedding 311M Multilingual R2 (ONNX) | Meaning search | ≈ 298 MB q8 (bundled) | Apache-2.0 |
+| Qwen2.5 0.5B / 1.5B, Qwen3.5 0.8B | Metadata (WebLLM) | ≈ 0.3–0.9 GB | Apache-2.0 |
+| IBM Granite Embedding 311M Multilingual R2 (ONNX) | Meaning search | ≈ 298 MB q8 | Apache-2.0 |
 
 Libraries and attribution: [NOTICE](NOTICE).
 
@@ -249,11 +250,10 @@ src/
   components/             DocDetail, CropEditor, SettingsSheet, ModelsCard, Unlock, DocThumbnail, Sheet
   lib/                    settings, S3 client, vault, store, privacy, model hub, …
   image/                  page detection + crop/straighten (no colour changes)
-  ocr/                    OCR dispatcher + PP-OCRv6 worker (bundled tiny weights from /models/)
+  ocr/                    OCR dispatcher + PP-OCRv6 worker
   meta/                   WebLLM metadata extraction, prompts, answer clean-up
   search/                 embeddings worker + search
 public/
-  models/                 bundled weights (fetched; not in git) — see public/models/README.md
   sw.js                   service worker (app shell + model cache)
   vendor/paddleocr-vl/    PaddleOCR-VL WebGPU runtime (Apache-2.0)
 e2e/                      Playwright end-to-end tests (fake S3)

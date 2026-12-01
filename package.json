@@ -7,8 +7,6 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "models:fetch": "node scripts/fetch-bundled-models.mjs",
-    "prebuild": "node scripts/fetch-bundled-models.mjs",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",

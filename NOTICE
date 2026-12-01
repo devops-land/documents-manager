@@ -5,7 +5,8 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 This product includes or downloads at runtime the following third-party software and models.
 Model weights are NOT part of this repository; they are downloaded by the app on first use
-from their official sources (or a mirror you configure) and remain under their own licenses.
+from Hugging Face / official WebLLM library hosts (or a mirror you configure) and remain
+under their own licenses. They are not stored in the user’s document bucket.
 
 Bundled libraries (npm)
 - React / React DOM ............ MIT
@@ -23,16 +24,10 @@ Vendored code
 - src/ocr/ppocr.worker.js — pre/post-processing written after PaddleOCR's DBPostProcess,
   CTCLabelDecode and get_rotate_crop_image (PaddleOCR, Apache-2.0).
 
-Models bundled with the static build (fetched via `npm run models:fetch`, not committed)
-- PP-OCRv6 tiny (det + rec ONNX + inference.yml) under public/models/ppocr-v6t/ .. Apache-2.0
-- IBM Granite Embedding 311M Multilingual R2 (ONNX q8) under
-  public/models/hf/onnx-community/granite-embedding-311m-multilingual-r2-ONNX/ .. Apache-2.0
-  (original model: ibm-granite/granite-embedding-311m-multilingual-r2)
-- Qwen2.5 1.5B Instruct q4f16_1-MLC (+ wasm) under public/models/llm/ .......... Apache-2.0
-
-Models downloaded at runtime
-- PP-OCRv6 medium (det + rec ONNX), PaddlePaddle ................... Apache-2.0
-- PP-OCRv6 tiny (fallback when not using the bundled copy) ......... Apache-2.0
+Models downloaded at runtime (from the configured host)
+- PP-OCRv6 tiny / medium (det + rec ONNX), PaddlePaddle ............ Apache-2.0
 - PaddleOCR-VL 1.6 WebGPU build (glebkudr/PaddleOCR-VL-1.6-WebGPU) .. Apache-2.0
+- IBM Granite Embedding 311M Multilingual R2 (ONNX q8)
+  (ibm-granite / onnx-community ports) ............................. Apache-2.0
 - Qwen2.5 0.5B / 1.5B Instruct, Qwen3.5 0.8B (MLC builds) .......... Apache-2.0
 - WebLLM model libraries (mlc-ai/binary-mlc-llm-libs) .............. Apache-2.0

@@ -60,16 +60,6 @@ export function ensureFiles(id: string, label: string, files: ModelFile[]): Prom
 export async function cachedBytes(url: string): Promise<ArrayBuffer> {
   const hit = await (await caches.open(MODEL_CACHE)).match(url);
   if (hit) return hit.arrayBuffer();
-  // Same-origin bundled models (/models/…) may not be in Cache Storage yet — fetch once.
-  if (url.startsWith(location.origin + "/models/")) {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error("bundled model missing: " + url);
-    const buf = await r.arrayBuffer();
-    try {
-      await (await caches.open(MODEL_CACHE)).put(url, new Response(buf.slice(0), { headers: { "content-type": r.headers.get("content-type") || "application/octet-stream" } }));
-    } catch { /* quota / private mode */ }
-    return buf;
-  }
   throw new Error("not downloaded: " + url);
 }
 

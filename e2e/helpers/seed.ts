@@ -102,9 +102,9 @@ export async function seedVault(page: Page, password = TEST_PASSWORD) {
   }, { dbName: DB, password, accessKeyId: TEST_ACCESS, secretAccessKey: TEST_SECRET });
 }
 
-/** Block Hugging Face / MLC model downloads so e2e stays offline for AI assets. */
+/** Block remote model downloads so e2e stays offline for AI assets. */
 export async function blockModelDownloads(page: Page) {
-  await page.route(/huggingface\.co|hf\.co|mlc-ai|raw\.githubusercontent\.com\/mlc-ai/, (route) =>
+  await page.route(/huggingface\.co|hf\.co|mlc-ai|raw\.githubusercontent\.com\/mlc-ai|r2\.dev/, (route) =>
     route.fulfill({ status: 503, body: "blocked in e2e" }),
   );
 }

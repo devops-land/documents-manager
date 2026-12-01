@@ -1,28 +1,24 @@
 /* Service worker: makes the app installable and usable offline.
    - App files (same origin): network first, cached copy when offline.
-   - /models/*: network only — never cache (SPA HTML must not be stored as weights).
    - Model files already in the "dm-models" cache: served from the cache (no second download).
-   - Everything else (S3 requests, first model downloads): straight to the network, never cached here. */
-const SHELL = "dm-shell-v2";
+   - Everything else (S3 requests, first model downloads from the R2/HF host): straight to the network. */
+const SHELL = "dm-shell-v3";
 const MODELS = "dm-models";
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  const keep = new Set([SHELL, MODELS]);
-  await Promise.all((await caches.keys()).filter((k) => !keep.has(k) && /^dm-shell/.test(k)).map((k) => caches.delete(k)));
+  // Drop every previous app-shell cache; keep model caches.
+  await Promise.all((await caches.keys()).filter((k) => k !== SHELL && k !== MODELS && /^dm-shell/.test(k)).map((k) => caches.delete(k)));
   await self.clients.claim();
 })()));
+self.addEventListener("message", (e) => {
+  if (e.data === "SKIP_WAITING") self.skipWaiting();
+});
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-
-  // Bundled AI weights: never put in the app-shell cache (HTML 200s used to poison this).
-  if (url.origin === self.location.origin && url.pathname.startsWith("/models/")) {
-    e.respondWith(fetch(req));
-    return;
-  }
 
   if (url.origin === self.location.origin) {
     e.respondWith((async () => {

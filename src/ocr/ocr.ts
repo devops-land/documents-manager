@@ -49,17 +49,8 @@ class WorkerClient {
 
 const hf = () => getSettings().sources.huggingFace.replace(/\/+$/, "");
 const fileUrl = (repo: string, rev: string, path: string) => `${hf()}/${repo}/resolve/${rev}/${path}`;
-const abs = (path: string) => (path.startsWith("http") ? path : new URL(path, location.origin).href);
 
 function onnxFiles(e: OcrEngine): ModelFile[] {
-  // Prefer same-origin bundled files when the engine ships with the build (no Hugging Face round-trip).
-  if (e.bundled) {
-    return [
-      { url: abs(e.bundled.det), bytes: e.bytes * 0.3 },
-      { url: abs(e.bundled.rec), bytes: e.bytes * 0.7 },
-      { url: abs(e.bundled.yml), bytes: 200_000 },
-    ];
-  }
   return [
     { url: fileUrl(e.det!.repo, e.det!.rev, "inference.onnx"), bytes: e.bytes * 0.3 },
     { url: fileUrl(e.rec!.repo, e.rec!.rev, "inference.onnx"), bytes: e.bytes * 0.7 },
@@ -107,7 +98,8 @@ const vl = new WorkerClient(() => new Worker("/vendor/paddleocr-vl/vl-worker.mjs
 let vlBase: string | null = null;
 
 async function vlFiles(e: OcrEngine): Promise<ModelFile[]> {
-  const r = await fetch(`${hf()}/api/models/${e.vl!.repo}/tree/${e.vl!.rev}?recursive=true`);
+  // Tree listing always uses Hugging Face's API (mirrors like R2 do not expose /api/models).
+  const r = await fetch(`https://huggingface.co/api/models/${e.vl!.repo}/tree/${e.vl!.rev}?recursive=true`);
   if (!r.ok) throw new Error("PaddleOCR-VL file list: HTTP " + r.status);
   const list = (await r.json()) as { type: string; path: string; size?: number }[];
   return list
@@ -196,8 +188,6 @@ export const unloadOcr = unloadAll;
 /** For the 🧠 Models card: are this engine's files on the device? */
 export async function ocrCached(key: OcrKey): Promise<boolean> {
   const e = OCR_BY_KEY[key];
-  // Bundled engines ship with the app; treat them as already on-device.
-  if (e.bundled) return true;
   const urls = e.kind === "onnx" ? onnxFiles(e).map((f) => f.url) : [fileUrl(e.vl!.repo, e.vl!.rev, "m6e9-tokenizer.json")];
   for (const u of urls) if (!(await isCached(u))) return false;
   return true;

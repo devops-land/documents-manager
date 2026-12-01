@@ -30,17 +30,50 @@ async function purgeHtmlModelCache(hf: string) {
   }
 }
 
+/** transformers.js q8 file base → model_quantized.onnx (+ optional .onnx_data / _1 / _2 …). */
+function quantizedBase(dtype: string) {
+  const d = String(dtype || "q8");
+  if (d === "q4" || d === "q4f16") return "model_q4";
+  if (d === "fp16") return "model_fp16";
+  if (d === "fp32") return "model";
+  return "model_quantized"; // q8 / int8 / quantized
+}
+
+/** Count external-data chunks on the model host (0 = single-file ONNX, as on Hugging Face). */
+async function countExternalDataChunks(hf: string, dtype: string, remoteHost: string): Promise<number> {
+  const host = remoteHost.replace(/\/+$/, "") + "/";
+  const base = quantizedBase(dtype);
+  const url = (name: string) => `${host}${hf}/resolve/main/onnx/${name}`;
+  const ok = async (name: string) => {
+    try {
+      const r = await fetch(url(name), { method: "HEAD", cache: "no-store" });
+      if (r.ok) return true;
+      // Some hosts reject HEAD — fall back to a tiny ranged GET.
+      const g = await fetch(url(name), { method: "GET", headers: { Range: "bytes=0-0" }, cache: "no-store" });
+      return g.ok || g.status === 206;
+    } catch {
+      return false;
+    }
+  };
+  if (!(await ok(`${base}.onnx_data`))) return 0;
+  let n = 1;
+  while (n < 64 && (await ok(`${base}.onnx_data_${n}`))) n++;
+  return n;
+}
+
 async function loadPipeline(hf: string, dtype: string, remoteHost: string | undefined, id: unknown) {
   env.allowLocalModels = false;
   env.useBrowserCache = true;
   if (remoteHost) env.remoteHost = String(remoteHost).replace(/\/+$/, "") + "/";
   else env.remoteHost = "https://huggingface.co/";
   if (ex) { await ex.dispose(); ex = null; }
+  const chunks = await countExternalDataChunks(hf, dtype, env.remoteHost);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const make = pipeline as unknown as (task: string, model: string, opts: Record<string, unknown>) => Promise<any>;
   return (await make("feature-extraction", hf, {
     dtype,
     device: "wasm",
+    ...(chunks > 0 ? { use_external_data_format: chunks } : {}),
     progress_callback: (p: { status?: string; loaded?: number; total?: number; file?: string }) => {
       if (p.status === "progress") self.postMessage({ id, progress: { kind: "download", file: p.file, loaded: p.loaded, total: p.total } });
     },

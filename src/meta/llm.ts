@@ -1,8 +1,8 @@
 /* 🧾 Metadata extraction with WebLLM. One model per field (📝 Title, 📨 From, 📅 Date, 🏷️ Labels), the same on every
    device. Only one model is in memory at a time: switching fields to a different model unloads the previous one,
-   and OCR / search models are unloaded first (see lib/hub.ts). Model files download from your bucket when it has them
-   (models/llm/…, like the original server version), else from Hugging Face (or your mirror), straight into WebLLM's
-   Cache Storage (meta/llmcache.ts) — downloading never puts the model on the GPU. */
+   and OCR / search models are unloaded first (see lib/hub.ts). Model files download from Hugging Face (or your
+   configured mirror) into WebLLM's Cache Storage (meta/llmcache.ts) — never from the document bucket, and
+   downloading never puts the model on the GPU. */
 import { CreateWebWorkerMLCEngine, hasModelInCache, prebuiltAppConfig, type AppConfig, type ModelRecord, type WebWorkerMLCEngine } from "@mlc-ai/web-llm";
 import { LLM_BY_KEY, type LlmModel } from "../lib/catalog";
 import { hub } from "../lib/hub";
@@ -25,20 +25,15 @@ async function pickId(m: LlmModel): Promise<string> {
   return !g.f16 && m.f32 ? m.f32 : m.id;
 }
 
-/** WebLLM's own record for the model, with download URLs moved to the configured sources (or same-origin when bundled). */
+/** WebLLM's own record for the model, with download URLs moved to the configured model host / libs URL. */
 export function appConfigFor(m: LlmModel, id: string): AppConfig {
   const base = prebuiltAppConfig.model_list.find((r) => r.model_id === id);
   if (!base) throw new Error("WebLLM has no prebuilt record for " + id);
   const { huggingFace, webllmLibs } = getSettings().sources;
   const wasm = base.model_lib.split("/").pop()!;
-  // Bundled q4f16 builds are served from /models/llm/; f32 fallbacks still use the configured mirrors.
-  const useBundled = !!m.bundled && id === m.id && typeof location !== "undefined";
-  const model = useBundled
-    ? new URL(`/models/llm/${id}`, location.origin).href
-    : base.model.replace(/^https:\/\/huggingface\.co/, huggingFace.replace(/\/+$/, ""));
-  const lib = useBundled
-    ? new URL(`/models/llm/libs/${wasm}`, location.origin).href
-    : webllmLibs.replace(/\/+$/, "") + "/" + wasm;
+  const host = huggingFace.replace(/\/+$/, "");
+  const model = base.model.replace(/^https:\/\/huggingface\.co/, host);
+  const lib = webllmLibs.replace(/\/+$/, "") + "/" + wasm;
   const ctx = isPhone() ? { context_window_size: PHONE_CTX, prefill_chunk_size: PHONE_PREFILL } : { context_window_size: DESKTOP_CTX };
   return {
     cacheBackend: "cache", // Cache Storage webllm/model|config|wasm (filled by meta/llmcache.ts)
@@ -185,8 +180,6 @@ export async function llmCached(key: string): Promise<boolean> {
   if (!m) return false;
   try {
     const id = await pickId(m);
-    // Bundled q4f16 ships with the app; treat as on-device when that variant is selected.
-    if (m.bundled && id === m.id) return true;
     return await hasModelInCache(id, appConfigFor(m, id));
   } catch {
     return false;

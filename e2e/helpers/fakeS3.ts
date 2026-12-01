@@ -12,7 +12,7 @@ const CORS = {
   "Access-Control-Allow-Methods": "GET, PUT, DELETE, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "*",
   "Access-Control-Expose-Headers": "ETag, etag",
-  // App serves COEP require-corp; cross-origin S3 responses must opt in.
+  // Harmless with COEP credentialless; still fine if a host sends CORP.
   "Cross-Origin-Resource-Policy": "cross-origin",
 };
 
