@@ -68,7 +68,7 @@ test.describe("docs media capture", () => {
     // 1× CSS pixels → sharper GIF (2× retina looked muddy after palette quantisation).
     await page.setViewportSize({ width: 1120, height: 720 });
     await page.goto("/");
-    await expect(page.getByTestId("app-shell").or(page.getByTestId("unlock-screen")).or(page.getByTestId("app-booting"))).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("app-shell").or(page.getByTestId("unlock-screen")).or(page.getByTestId("setup-screen")).or(page.getByTestId("app-booting"))).toBeVisible({ timeout: 20_000 });
     await seedStorageSettings(page);
     await seedVault(page);
     await page.reload();

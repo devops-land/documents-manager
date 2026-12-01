@@ -13,7 +13,7 @@ test.describe("unlock", () => {
     await blockModelDownloads(page);
 
     await page.goto("/");
-    await expect(page.getByTestId("app-shell").or(page.getByTestId("unlock-screen")).or(page.getByTestId("app-booting"))).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("app-shell").or(page.getByTestId("unlock-screen")).or(page.getByTestId("setup-screen")).or(page.getByTestId("app-booting"))).toBeVisible({ timeout: 15_000 });
 
     await seedStorageSettings(page);
     await seedVault(page);
