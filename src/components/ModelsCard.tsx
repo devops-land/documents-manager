@@ -22,8 +22,13 @@ export function ModelsCard() {
     { use: "📝 OCR", kind: "ocr", key: ocr.key, name: ocr.emoji + " " + ocr.name, size: ocr.approx, runs: ocr.kind === "vl" ? (gpu?.f16 ? "✅" : "❌ needs WebGPU + shader-f16") : "✅" },
     ...(["title", "from", "date", "labels"] as const).map((f) => {
       const m = LLM_BY_KEY[s.metaModels[f]];
-      return { use: { title: "📝 Title", from: "📨 From", date: "📅 Date", labels: "🏷️ Labels" }[f], kind: "meta" as const, key: m.key, name: m.emoji + " " + m.name, size: m.approx,
-        runs: !gpu ? "…" : !gpu.webgpu ? "❌ no WebGPU" : isPhone() && m.desktopOnly ? "❌ too big for a phone" : m.phoneRisk && isPhone() ? "⚠️ may crash" : "✅" };
+      const runs = !gpu ? "…"
+        : isPhone() && m.desktopOnly ? "❌ too big for a phone"
+        : m.phoneRisk && isPhone() ? "⚠️ may crash"
+        : m.runtime === "transformers"
+          ? (gpu.webgpu ? "✅" : "✅ WASM (slower)")
+          : !gpu.webgpu ? "❌ no WebGPU" : "✅";
+      return { use: { title: "📝 Title", from: "📨 From", date: "📅 Date", labels: "🏷️ Labels" }[f], kind: "meta" as const, key: m.key, name: m.emoji + " " + m.name, size: m.approx, runs };
     }),
     (() => { const m = SEARCH_BY_KEY[s.searchModel]; return { use: "🔍 Search", kind: "search" as const, key: m.key, name: m.emoji + " " + m.name, size: m.approx, runs: "✅" }; })(),
   ];

@@ -61,7 +61,7 @@ npm run test:e2e                   # Playwright (fake S3, no real bucket)
 
 Host `dist/` on any **HTTPS** static host. Camera, WebGPU, service worker, and crypto need a secure context.
 
-**Tip:** Filling titles/dates with Qwen needs **WebGPU** (recent Chrome / Edge, or Safari 26 / iOS 26). OCR and meaning search still work without it.
+**Tip:** Filling titles/dates is fastest with **WebGPU** (recent Chrome / Edge, or Safari 26 / iOS 26). Granite Nano can fall back to WASM without it; Qwen still needs WebGPU. OCR and meaning search work either way.
 
 ## Set up your bucket
 
@@ -108,7 +108,7 @@ When you add a document, models download once (then stay cached) and run **local
 | Step | What it does | Model |
 | --- | --- | --- |
 | **Read the page** | Photo/PDF → text | PP-OCRv6 (tiny by default; medium or PaddleOCR-VL on desktop) |
-| **Fill the filing card** | Suggests title, sender, date, labels | Small Qwen models via WebLLM |
+| **Fill the filing card** | Suggests title, sender, date, labels | IBM Granite 4.0 Nano (transformers.js); Qwen via WebLLM still available |
 | **Search by meaning** | Finds docs by idea, not exact words | IBM Granite Embedding 311M Multilingual R2 |
 
 Only **one** engine is in memory at a time (so phones stay stable). While models are downloading, new documents wait with a clear banner.
@@ -127,9 +127,11 @@ Only **one** engine is in memory at a time (so phones stay stable). While models
 
 | Model | Size | Notes |
 | --- | --- | --- |
-| Qwen2.5 0.5B | ~295 MB | Lightest; safer on phones |
-| Qwen3.5 0.8B | ~454 MB | Newer small multilingual Qwen |
-| Qwen2.5 1.5B | ~887 MB | Default everyday model |
+| Granite 4.0 350M | ~334 MB | Default; IBM Nano via transformers.js (WebGPU / WASM) |
+| Granite 4.0 1B | ~1.2 GB | Stronger instruct; heavier |
+| Qwen2.5 0.5B | ~295 MB | WebLLM; needs WebGPU |
+| Qwen3.5 0.8B | ~454 MB | WebLLM; needs WebGPU |
+| Qwen2.5 1.5B | ~887 MB | WebLLM; needs WebGPU |
 
 You can pick a **different model per field**. Labels only come from **your** list — the model does not invent categories.
 
@@ -145,7 +147,8 @@ Weights are **not** in git. They download on first use and cache on the device.
 | --- | --- | --- |
 | PP-OCRv6 tiny / medium | OCR | Apache-2.0 |
 | PaddleOCR-VL 1.6 | OCR (desktop) | Apache-2.0 |
-| Qwen2.5 / Qwen3.5 (above) | Metadata | Apache-2.0 |
+| Granite 4.0 Nano 350M / 1B | Metadata | Apache-2.0 |
+| Qwen2.5 / Qwen3.5 (above) | Metadata (optional) | Apache-2.0 |
 | Granite Embedding 311M R2 | Meaning search | Apache-2.0 |
 
 Libraries and attribution: [NOTICE](NOTICE).

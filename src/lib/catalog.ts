@@ -48,13 +48,10 @@ export const OCR_ENGINES: OcrEngine[] = [
 
 export const OCR_BY_KEY = Object.fromEntries(OCR_ENGINES.map((m) => [m.key, m])) as Record<OcrKey, OcrEngine>;
 
-export interface LlmModel {
+type LlmCommon = {
   key: string;
   name: string;
   emoji: string;
-  /** WebLLM prebuilt model_id (q4f16_1); `f32` is the fallback for GPUs without shader-f16. */
-  id: string;
-  f32?: string;
   approx: string;
   bytes: number;
   ram: string;
@@ -62,16 +59,44 @@ export interface LlmModel {
   phoneRisk?: boolean;
   desktopOnly?: boolean;
   note: string;
-}
+};
 
-export const DEFAULT_LLM = "qwen25-1.5b";
+/** WebLLM (Qwen) or transformers.js (Granite Nano) — both run on-device for filing-card fields. */
+export type LlmModel = LlmCommon & (
+  | {
+      runtime: "webllm";
+      /** WebLLM prebuilt model_id (q4f16_1); `f32` is the fallback for GPUs without shader-f16. */
+      id: string;
+      f32?: string;
+    }
+  | {
+      runtime: "transformers";
+      /** Hugging Face / onnx-community repo id for transformers.js text-generation. */
+      hf: string;
+      dtype: "q4f16" | "q4" | "fp16";
+    }
+);
+
+export const DEFAULT_LLM = "granite-350m";
 /** After a crash while generating, the app switches every metadata field to this model. */
-export const SAFE_LLM = "qwen25-0.5b";
+export const SAFE_LLM = "granite-350m";
 
 export const LLM_MODELS: LlmModel[] = [
-  { key: "qwen25-0.5b", name: "Qwen2.5 0.5B", emoji: "🌱", id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC", approx: "≈ 295 MB", bytes: 295_433_659, ram: "4 GB RAM is enough", note: "Smallest and fastest. The safe choice on phones." },
-  { key: "qwen35-0.8b", name: "Qwen3.5 0.8B", emoji: "🆕", id: "Qwen3.5-0.8B-q4f16_1-MLC", f32: "Qwen3.5-0.8B-q4f32_1-MLC", approx: "≈ 454 MB", bytes: 454_367_158, ram: "4–6 GB RAM", note: "Newest small Qwen, multilingual. Small download." },
-  { key: "qwen25-1.5b", name: "Qwen2.5 1.5B", emoji: "✨", id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", approx: "≈ 887 MB", bytes: 886_511_609, ram: "6 GB RAM recommended", badge: "⭐ Default", note: "A good everyday choice. Downloads from the model host on first use (q4f16; q4f32 still downloads if the GPU needs it)." },
+  {
+    key: "granite-350m", name: "Granite 4.0 350M", emoji: "🪨", runtime: "transformers",
+    hf: "onnx-community/granite-4.0-350m-ONNX-web", dtype: "q4f16",
+    approx: "≈ 334 MB", bytes: 350_484_597, ram: "4 GB RAM is enough", badge: "⭐ Default · Apache-2.0",
+    note: "IBM Granite Nano via transformers.js (WebGPU, WASM fallback). Strong instruction following for a tiny download; good on phones.",
+  },
+  {
+    key: "granite-1b", name: "Granite 4.0 1B", emoji: "🏔️", runtime: "transformers",
+    hf: "onnx-community/granite-4.0-1b-ONNX-web", dtype: "q4f16",
+    approx: "≈ 1.2 GB", bytes: 1_247_480_087, ram: "8 GB RAM recommended", phoneRisk: true,
+    note: "Larger Granite Nano instruct model. Better at following tight title/from/date/label prompts; heavier download.",
+  },
+  { key: "qwen25-0.5b", name: "Qwen2.5 0.5B", emoji: "🌱", runtime: "webllm", id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-0.5B-Instruct-q4f32_1-MLC", approx: "≈ 295 MB", bytes: 295_433_659, ram: "4 GB RAM is enough", note: "Smallest Qwen via WebLLM. Needs WebGPU." },
+  { key: "qwen35-0.8b", name: "Qwen3.5 0.8B", emoji: "🆕", runtime: "webllm", id: "Qwen3.5-0.8B-q4f16_1-MLC", f32: "Qwen3.5-0.8B-q4f32_1-MLC", approx: "≈ 454 MB", bytes: 454_367_158, ram: "4–6 GB RAM", note: "Newest small Qwen via WebLLM, multilingual. Needs WebGPU." },
+  { key: "qwen25-1.5b", name: "Qwen2.5 1.5B", emoji: "✨", runtime: "webllm", id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-1.5B-Instruct-q4f32_1-MLC", approx: "≈ 887 MB", bytes: 886_511_609, ram: "6 GB RAM recommended", note: "Everyday Qwen via WebLLM (q4f16; q4f32 if the GPU needs it). Needs WebGPU." },
 ];
 
 export const LLM_BY_KEY = Object.fromEntries(LLM_MODELS.map((m) => [m.key, m])) as Record<string, LlmModel>;
