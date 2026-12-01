@@ -74,7 +74,7 @@ The bucket layout matches the original server app so tools can share one bucket.
 - Shared state: `state/user.json`, `config/labels.json`, `settings.json`
 - Meaning search: `index/search-embeddings.bin` (DMV1 int8 rows)
 
-Writes use ETag / `If-Match` where races matter (fresh/overrides, index append). The app does not delete objects; “delete” goes to shared trash in `state/user.json`. Full format notes are in the README → Storage format.
+Writes use ETag / `If-Match` where races matter (fresh/overrides, index append). The app does not delete objects; “delete” goes to shared trash in `state/user.json`. Full format notes: [storage.md](storage.md).
 
 ## Meaning search
 
@@ -131,5 +131,6 @@ That boots `vite preview`, drives the UI through Playwright with the in-memory f
 ## Related docs
 
 - [ADR 0001 — Browser-only PWA with direct S3](adr/0001-browser-only-pwa-with-direct-s3-storage.md)
-- [README — Run it / Storage format / Compatibility](../README.md)
+- [Storage format](storage.md)
+- [README](../README.md)
 - [CONTRIBUTING](../CONTRIBUTING.md)
