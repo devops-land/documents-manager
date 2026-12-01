@@ -28,7 +28,7 @@ or keys.
   deleted on start.
 - The S3 keys are encrypted with a user password: PBKDF2-SHA-256 (600,000 rounds) → AES-256-GCM, stored in
   IndexedDB. The app shows an unlock screen on every open and forgets the plain keys after 15 minutes idle.
-- OCR (PP-OCRv6 via onnxruntime-web), metadata (WebLLM / Qwen) and meaning-search
+- OCR (PP-OCRv6 via onnxruntime-web), metadata (IBM Granite 4.0 Nano via transformers.js; optional Qwen via WebLLM) and meaning-search
   embeddings (**IBM Granite Embedding 311M Multilingual R2** via transformers.js, Apache-2.0) all run on the device.
   Models download from Hugging Face / official WebLLM libs on first use and are cached in the browser (not in the document bucket).
 - Memory rules for phones: one model in memory at a time, downloads one file at a time streamed into the cache,

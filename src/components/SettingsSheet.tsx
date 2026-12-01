@@ -5,11 +5,10 @@ import { ModelsCard } from "./ModelsCard";
 import { DEFAULT_PROMPTS, PAGES_MAX, PAGES_MIN, updateSettings, useSavedAt, useSettings } from "../lib/settings";
 import { LLM_MODELS, OCR_ENGINES, SEARCH_MODELS, type OcrKey } from "../lib/catalog";
 import { META_FIELDS, type MetaField } from "../lib/types";
-import { forgetKeys, lock, saveKeys, useVault } from "../lib/vault";
-import { testConnection } from "../lib/store";
 import { rebuildIndex, useIndexStatus } from "../search/vectors";
 import { allDocs, ensureFull } from "../lib/docs";
 import { userState } from "../lib/userstate";
+import { StorageForm } from "./StorageForm";
 
 const SECTIONS = [
   ["models", "🧠 Models"], ["ocr", "📝 OCR"], ["meta", "🧾 Metadata"], ["search", "🔍 Search"], ["storage", "☁️ Storage"], ["labels", "🏷️ Labels"], ["advanced", "🐞 Advanced"],
@@ -140,68 +139,17 @@ function RebuildRow() {
 }
 
 function SyncCard() {
-  const s = useSettings();
-  const v = useVault();
-  const [keyId, setKeyId] = useState("");
-  const [secret, setSecret] = useState("");
-  const [pw, setPw] = useState("");
-  const [pw2, setPw2] = useState("");
-  const [msg, setMsg] = useState("");
-  const set = (k: keyof typeof s.s3, val: string | boolean | number) => updateSettings((x) => ({ s3: { ...x.s3, [k]: val } }));
-  const cryptoOk = () => typeof crypto !== "undefined" && !!crypto.subtle;
-  const noCrypto = "⚠️ This page is not a secure address, so the browser blocks encryption. Open it as https://… or http://localhost:5173 (not a LAN IP like http://192.168…).";
-  const save = async () => {
-    setMsg("");
-    if (!keyId.trim()) return setMsg("⚠️ Enter the access key ID first.");
-    if (!secret.trim()) return setMsg("⚠️ Enter the secret key first.");
-    if (!pw) return setMsg("⚠️ Enter a password first (it encrypts the keys).");
-    if (pw.length < 8) return setMsg("⚠️ The password needs at least 8 characters.");
-    if (!pw2) return setMsg("⚠️ Repeat the password in the Repeat field.");
-    if (pw !== pw2) return setMsg("⚠️ The two passwords do not match.");
-    if (!cryptoOk()) return setMsg(noCrypto);
-    setMsg("⏳ Encrypting and saving…");
-    try { await saveKeys({ accessKeyId: keyId, secretAccessKey: secret }, pw); setKeyId(""); setSecret(""); setPw(""); setPw2(""); setMsg("✅ Saved. Keys are encrypted on this device. Tap ✅ Test to check the connection."); }
-    catch (e) { setMsg("❌ Could not save the keys: " + ((e as Error)?.message || String(e))); }
-  };
-  const test = async () => {
-    setMsg("");
-    if (!s.s3.endpoint.trim()) return setMsg("⚠️ Enter the endpoint first, e.g. https://<account-id>.r2.cloudflarestorage.com");
-    try { new URL(s.s3.endpoint.trim()); } catch { return setMsg("⚠️ The endpoint must be a full address starting with https://"); }
-    if (!s.s3.bucket.trim()) return setMsg("⚠️ Enter the bucket name first.");
-    if (!v.hasVault) return setMsg("⚠️ Save your keys first (fill in the key fields and a password, then 💾 Save keys).");
-    if (!v.unlocked) return setMsg("⚠️ The keys are locked. Reload the app and unlock it with your password.");
-    setMsg("⏳ Testing…");
-    try { await testConnection(); setMsg("✅ Connected"); }
-    catch (e) {
-      const m = (e as Error)?.message || String(e);
-      const cors = /fetch|network|load failed|cors/i.test(m) ? " — The browser could not reach the bucket. This is usually a missing CORS rule: allow this page's address (" + location.origin + ") with GET, PUT, DELETE, HEAD and expose ETag (see README). Also check the endpoint and Path-style setting." : "";
-      setMsg("❌ " + m + cors);
-    }
-  };
   return (
-    <Card title="☁️ Storage (S3-compatible)" help={<>
-      <p>Works with any S3-compatible service: AWS S3, Cloudflare R2, MinIO, Backblaze B2, Wasabi… The bucket needs a CORS rule for this app's address (see README).</p>
-      <p>Use a key that can only read and write this one bucket. The keys are encrypted with your password (PBKDF2 + AES-GCM) and stored only in this browser. The app asks for the password on every open and locks after 15 minutes idle.</p>
-      <p>Documents are read from and saved to the bucket directly; nothing is stored on this device. Use 🔄 Refresh to load changes made elsewhere.</p>
-    </>}>
-      <div className="dm-row"><label>🌐 Endpoint</label><input data-testid="s3-endpoint" placeholder="https://<account>.r2.cloudflarestorage.com" value={s.s3.endpoint} onChange={(e) => set("endpoint", e.target.value)} /></div>
-      <div className="dm-row"><label>🪣 Bucket</label><input data-testid="s3-bucket" value={s.s3.bucket} onChange={(e) => set("bucket", e.target.value)} /></div>
-      <div className="dm-row"><label>🗺️ Region</label><input data-testid="s3-region" placeholder="auto" value={s.s3.region} onChange={(e) => set("region", e.target.value)} /></div>
-      <div className="dm-row"><label>📂 Folder (optional)</label><input data-testid="s3-prefix" placeholder="documents" value={s.s3.prefix} onChange={(e) => set("prefix", e.target.value)} /></div>
-      <div className="dm-row"><label>Path-style URLs</label><input data-testid="s3-path-style" type="checkbox" style={{ flex: "none", width: 22 }} checked={s.s3.pathStyle} onChange={(e) => set("pathStyle", e.target.checked)} /></div>
-      <h3 style={{ marginTop: 14 }}>🔑 Keys {v.hasVault && <span className="pill">saved {v.keyIdHint} · {v.unlocked ? "🔓 unlocked" : "🔒 locked"}</span>}</h3>
-      <div className="dm-row"><label>Access key ID</label><input data-testid="s3-access-key" autoComplete="off" value={keyId} onChange={(e) => setKeyId(e.target.value)} /></div>
-      <div className="dm-row"><label>Secret key</label><input data-testid="s3-secret-key" type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} /></div>
-      <div className="dm-row"><label>🔒 Password</label><input data-testid="s3-password" type="password" autoComplete="new-password" placeholder="at least 8 characters" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
-      <div className="dm-row"><label>Repeat</label><input data-testid="s3-password-repeat" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></div>
-      <div className="dm-row" style={{ flexWrap: "wrap" }}>
-        <button type="button" className="btn" data-testid="s3-save-keys" onClick={() => void save()}>💾 Save keys</button>
-        <button type="button" className="btn ghost" data-testid="s3-test" onClick={() => void test()}>✅ Test</button>
-        {v.unlocked && <button className="btn ghost" onClick={lock}>🔒 Lock now</button>}
-        {v.hasVault && <button className="btn danger" onClick={() => confirm("Remove the saved keys from this device?") && void forgetKeys()}>🗑️ Remove keys</button>}
-      </div>
-      {msg && <p role="status" data-testid="s3-status" style={{ fontWeight: 600, color: msg.startsWith("✅") ? "var(--ok)" : msg.startsWith("⏳") ? "var(--muted)" : "var(--bad)" }}>{msg}</p>}
-    </Card>
+    <StorageForm
+      mode="settings"
+      help={
+        <>
+          <p>Works with any S3-compatible service: AWS S3, Cloudflare R2, MinIO, Backblaze B2, Wasabi… The bucket needs a CORS rule for this app's address (see README).</p>
+          <p>Use a key that can only read and write this one bucket. The keys are encrypted with your password (PBKDF2 + AES-GCM) and stored only in this browser. The app asks for the password on every open and locks after 15 minutes idle.</p>
+          <p>Documents are read from and saved to the bucket directly; nothing is stored on this device. Use 🔄 Refresh to load changes made elsewhere.</p>
+        </>
+      }
+    />
   );
 }
 

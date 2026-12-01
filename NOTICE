@@ -25,5 +25,7 @@ Models downloaded at runtime (from the configured host)
 - PP-OCRv6 tiny / medium (det + rec ONNX), PaddlePaddle ............ Apache-2.0
 - IBM Granite Embedding 311M Multilingual R2 (ONNX q8)
   (ibm-granite / onnx-community ports) ............................. Apache-2.0
+- IBM Granite 4.0 Nano 350M / 1B Instruct (ONNX-web, transformers.js)
+  (ibm-granite / onnx-community ports) ............................. Apache-2.0
 - Qwen2.5 0.5B / 1.5B Instruct, Qwen3.5 0.8B (MLC builds) .......... Apache-2.0
 - WebLLM model libraries (mlc-ai/binary-mlc-llm-libs) .............. Apache-2.0
